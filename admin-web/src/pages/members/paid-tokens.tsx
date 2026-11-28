@@ -197,8 +197,8 @@ export function MemberPaidTokens({ memberId }: { memberId: number }) {
 
       {unlinked ? (
         <p className="p-6 text-center text-sm text-muted-foreground break-keep">
-          토큰 지갑과 연결되지 않아 잔액과 이력을 볼 수 없습니다. 탈퇴 회원은 연결이 끊기고, 같은 계정으로 다시 가입하면 이어서
-          보입니다.
+          토큰 지갑과 연결되지 않아 잔액과 이력을 볼 수 없습니다. 탈퇴 회원이 같은 계정으로 다시 가입하면 새로 가입한 회원
+          상세에서 이어서 보입니다.
         </p>
       ) : isError && !paidTokens ? (
         <div className="flex items-center gap-3 p-6">
