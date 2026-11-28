@@ -93,7 +93,7 @@ class AdminMemberController(
 
     @Operation(
         summary = "회원 유료 토큰 조회",
-        description = "유료 토큰 잔액과 원장을 최신순으로 조회합니다. 토큰 주체 매핑이 없는 회원(탈퇴 등)은 잔액 0과 빈 목록입니다.",
+        description = "유료 토큰 잔액과 원장을 최신순으로 조회합니다. 토큰 주체 매핑이 없는 회원(탈퇴 등)은 walletLinked 가 false 이고 잔액 0과 빈 목록입니다.",
     )
     @GetMapping("/{id}/paid-tokens")
     fun paidTokens(

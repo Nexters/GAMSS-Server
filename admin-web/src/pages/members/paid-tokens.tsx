@@ -157,15 +157,16 @@ function AdjustForm({ memberId, balance, onDone }: { memberId: number; balance: 
   )
 }
 
-// 탈퇴 회원은 주체 매핑이 지워져 서버가 잔액 0으로 답한다. 실제 잔액으로 오해하지 않게 조회하지 않고 안내만 한다.
-export function MemberPaidTokens({ memberId, canAdjust }: { memberId: number; canAdjust: boolean }) {
+export function MemberPaidTokens({ memberId }: { memberId: number }) {
   const [page, setPage] = useState(0)
   const { data, isLoading, isError, refetch } = useCustom<PaidTokens>({
     url: `/api/admin/members/${memberId}/paid-tokens?page=${page}&size=${PAGE_SIZE}`,
     method: 'get',
-    queryOptions: { queryKey: ['member-paid-tokens', memberId, page], enabled: canAdjust },
+    queryOptions: { queryKey: ['member-paid-tokens', memberId, page] },
   })
-  const paidTokens = data?.data
+  // 지갑 연결이 없으면 서버가 잔액 0으로 답하므로, 실제 잔액으로 오해하지 않게 안내만 한다.
+  const paidTokens = data?.data.walletLinked ? data.data : undefined
+  const unlinked = data?.data.walletLinked === false
   const entries = paidTokens?.ledger.content ?? []
   const totalPages = paidTokens?.ledger.totalPages ?? 0
 
@@ -194,9 +195,10 @@ export function MemberPaidTokens({ memberId, canAdjust }: { memberId: number; ca
         )}
       </div>
 
-      {!canAdjust ? (
+      {unlinked ? (
         <p className="p-6 text-center text-sm text-muted-foreground break-keep">
-          탈퇴 회원은 토큰 지갑과의 연결이 끊겨 잔액과 이력을 볼 수 없습니다. 같은 계정으로 다시 가입하면 이어서 보입니다.
+          토큰 지갑과 연결되지 않아 잔액과 이력을 볼 수 없습니다. 탈퇴 회원은 연결이 끊기고, 같은 계정으로 다시 가입하면 이어서
+          보입니다.
         </p>
       ) : isError && !paidTokens ? (
         <div className="flex items-center gap-3 p-6">
@@ -281,7 +283,7 @@ export function MemberPaidTokens({ memberId, canAdjust }: { memberId: number; ca
         </>
       )}
 
-      {paidTokens && canAdjust && <AdjustForm memberId={memberId} balance={paidTokens.balance} onDone={onAdjusted} />}
+      {paidTokens && <AdjustForm memberId={memberId} balance={paidTokens.balance} onDone={onAdjusted} />}
     </Card>
   )
 }

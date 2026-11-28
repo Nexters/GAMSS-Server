@@ -7,6 +7,11 @@ import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
 
 data class PaidTokensResponse(
+    @field:Schema(
+        description = "토큰 지갑 연결 여부. false 면 주체 매핑이 없어(탈퇴, 백필 누락 등) 잔액 0과 빈 원장이 실제 값이 아니다.",
+        example = "true",
+    )
+    val walletLinked: Boolean,
     @field:Schema(description = "현재 유료 토큰 잔액. 회수로 음수일 수 있다.", example = "300000")
     val balance: Long,
     @field:Schema(description = "원장(최신순)")
@@ -14,7 +19,11 @@ data class PaidTokensResponse(
 ) {
     companion object {
         fun from(paidTokens: AdminPaidTokens): PaidTokensResponse =
-            PaidTokensResponse(paidTokens.balance, PageResponse.from(paidTokens.ledger, TokenLedgerResponse::from))
+            PaidTokensResponse(
+                paidTokens.walletLinked,
+                paidTokens.balance,
+                PageResponse.from(paidTokens.ledger, TokenLedgerResponse::from),
+            )
     }
 }
 

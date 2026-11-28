@@ -67,6 +67,7 @@ class AdminPaidTokenIntegrationTest {
                 header(HttpHeaders.AUTHORIZATION, adminBearer())
             }.andExpect {
                 status { isOk() }
+                jsonPath("$.data.walletLinked") { value(true) }
                 jsonPath("$.data.balance") { value(300_000) }
                 jsonPath("$.data.ledger.totalElements") { value(1) }
                 jsonPath("$.data.ledger.content[0].type") { value("ADMIN_GRANT") }
@@ -158,7 +159,7 @@ class AdminPaidTokenIntegrationTest {
     }
 
     @Test
-    fun `주체 매핑이 없는 회원은 잔액 0과 빈 원장이고 지급은 409다`() {
+    fun `주체 매핑이 없는 회원은 지갑 미연결로 잔액 0과 빈 원장이고 지급은 409다`() {
         val member = memberRepository.save(Member("unmapped@a.com"))
 
         mockMvc
@@ -166,6 +167,7 @@ class AdminPaidTokenIntegrationTest {
                 header(HttpHeaders.AUTHORIZATION, adminBearer())
             }.andExpect {
                 status { isOk() }
+                jsonPath("$.data.walletLinked") { value(false) }
                 jsonPath("$.data.balance") { value(0) }
                 jsonPath("$.data.ledger.totalElements") { value(0) }
             }

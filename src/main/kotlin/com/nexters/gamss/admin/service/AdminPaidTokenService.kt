@@ -41,8 +41,12 @@ class AdminPaidTokenService(
         memberService.getById(memberId)
         val subjectKey =
             identityService.subjectKeyOf(memberId)
-                ?: return AdminPaidTokens(balance = 0, ledger = Page.empty(PageRequest.of(page, size)))
-        return AdminPaidTokens(walletReader.balanceOf(memberId), walletReader.ledgerOf(subjectKey, page, size))
+                ?: return AdminPaidTokens(walletLinked = false, balance = 0, ledger = Page.empty(PageRequest.of(page, size)))
+        return AdminPaidTokens(
+            walletLinked = true,
+            balance = walletReader.balanceOf(memberId),
+            ledger = walletReader.ledgerOf(subjectKey, page, size),
+        )
     }
 
     fun grant(
@@ -81,7 +85,9 @@ class AdminPaidTokenService(
     }
 }
 
+/** [walletLinked] 가 false 면 주체 매핑이 없어 잔액 0이 실제 잔액이 아니다. */
 data class AdminPaidTokens(
+    val walletLinked: Boolean,
     val balance: Long,
     val ledger: Page<TokenLedgerEntry>,
 )

@@ -11,6 +11,7 @@ export interface TokenLedgerEntry {
 }
 
 export interface PaidTokens {
+  walletLinked: boolean
   balance: number
   ledger: {
     content: TokenLedgerEntry[]

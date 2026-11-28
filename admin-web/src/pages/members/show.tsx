@@ -144,7 +144,7 @@ export function MemberShow() {
 
       {member && (
         <div className="max-w-4xl">
-          <MemberPaidTokens memberId={member.id} canAdjust={member.status === 'ACTIVE'} />
+          <MemberPaidTokens memberId={member.id} />
         </div>
       )}
     </div>
