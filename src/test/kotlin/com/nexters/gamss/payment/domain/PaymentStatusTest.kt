@@ -28,4 +28,15 @@ class PaymentStatusTest {
         assertEquals(PaymentStatus.REFUNDED, PaymentStatus.of(GOOGLE, 3_000, 3_000, consumed = false))
         assertEquals(PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.of(GOOGLE, 3_000, 1, consumed = false))
     }
+
+    @Test
+    fun `모든 회수량과 consume 조합은 정확히 한 상태에 들어간다`() {
+        for (platform in PaymentPlatform.entries) {
+            for (refunded in listOf(0L, 1L, 2_999L, 3_000L)) {
+                for (consumed in listOf(true, false)) {
+                    PaymentStatus.of(platform, 3_000, refunded, consumed)
+                }
+            }
+        }
+    }
 }
