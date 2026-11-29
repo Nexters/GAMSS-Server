@@ -1,6 +1,6 @@
 package com.nexters.gamss.admin.service
 
-import com.nexters.gamss.payment.service.PaymentQueryService
+import com.nexters.gamss.payment.service.PaymentHistoryService
 import org.springframework.stereotype.Service
 
 /**
@@ -11,12 +11,12 @@ import org.springframework.stereotype.Service
  */
 @Service
 class PaymentSalesStatsService(
-    private val paymentQueryService: PaymentQueryService,
+    private val paymentHistoryService: PaymentHistoryService,
 ) {
     fun stats(days: Int): PaymentSalesStats {
         val today = KstDashboardDates.today()
         val sales =
-            paymentQueryService.productionSalesBetween(
+            paymentHistoryService.productionSalesBetween(
                 KstDashboardDates.daysAgoStart(today, days),
                 KstDashboardDates.startOfNextDay(today),
             )

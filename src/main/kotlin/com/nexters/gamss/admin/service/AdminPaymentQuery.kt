@@ -5,13 +5,13 @@ import com.nexters.gamss.global.exception.ErrorCode
 import com.nexters.gamss.payment.domain.PaymentEnvironment
 import com.nexters.gamss.payment.domain.PaymentPlatform
 import com.nexters.gamss.payment.domain.PaymentStatus
-import com.nexters.gamss.payment.repository.search.EnvironmentCriterion
-import com.nexters.gamss.payment.repository.search.PaymentCriteria
-import com.nexters.gamss.payment.repository.search.PlatformCriterion
-import com.nexters.gamss.payment.repository.search.PurchasePeriodCriterion
-import com.nexters.gamss.payment.repository.search.StatusCriterion
-import com.nexters.gamss.payment.repository.search.StoreIdCriterion
-import com.nexters.gamss.payment.repository.search.SubjectCriterion
+import com.nexters.gamss.payment.service.search.EnvironmentCriterion
+import com.nexters.gamss.payment.service.search.PaymentCriteria
+import com.nexters.gamss.payment.service.search.PlatformCriterion
+import com.nexters.gamss.payment.service.search.PurchasePeriodCriterion
+import com.nexters.gamss.payment.service.search.StatusCriterion
+import com.nexters.gamss.payment.service.search.StoreIdCriterion
+import com.nexters.gamss.payment.service.search.SubjectCriterion
 import java.time.LocalDate
 
 /**

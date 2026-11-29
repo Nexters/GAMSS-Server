@@ -10,7 +10,7 @@ import com.nexters.gamss.global.response.PageResponse
 import com.nexters.gamss.payment.domain.PaymentEnvironment
 import com.nexters.gamss.payment.domain.PaymentPlatform
 import com.nexters.gamss.payment.domain.PaymentStatus
-import com.nexters.gamss.payment.repository.search.StoreIdCriterion
+import com.nexters.gamss.payment.service.search.StoreIdCriterion
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.constraints.Max

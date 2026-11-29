@@ -1,4 +1,4 @@
-package com.nexters.gamss.payment.repository.search
+package com.nexters.gamss.payment.service.search
 
 import com.nexters.gamss.payment.domain.Payment
 import com.nexters.gamss.payment.domain.PaymentPlatform
@@ -11,7 +11,7 @@ import java.time.Instant
 
 /**
  * [PaymentStatus] 의 조건을 쿼리로 옮긴 것이다. 도메인이 JPA 를 모르게 여기 둔다. 상태를 더하면 `when` 이
- * 컴파일 오류로 알려 주고, 두 규칙이 같은지는 StatusCriterionIntegrationTest 가 본다.
+ * 컴파일 오류로 알려 주고, 두 규칙이 같은지는 AdminPaymentIntegrationTest 가 본다.
  */
 class StatusCriterion(
     private val status: PaymentStatus,

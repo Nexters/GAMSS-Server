@@ -1,4 +1,4 @@
-package com.nexters.gamss.payment.repository.search
+package com.nexters.gamss.payment.service.search
 
 import com.nexters.gamss.payment.domain.Payment
 import com.nexters.gamss.payment.domain.PaymentEnvironment

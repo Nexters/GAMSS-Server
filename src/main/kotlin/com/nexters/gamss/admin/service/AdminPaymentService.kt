@@ -2,7 +2,7 @@ package com.nexters.gamss.admin.service
 
 import com.nexters.gamss.member.service.MemberService
 import com.nexters.gamss.member.service.MemberSocialIdentityService
-import com.nexters.gamss.payment.service.PaymentQueryService
+import com.nexters.gamss.payment.service.PaymentHistoryService
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 class AdminPaymentService(
     private val memberService: MemberService,
     private val identityService: MemberSocialIdentityService,
-    private val paymentQueryService: PaymentQueryService,
+    private val paymentHistoryService: PaymentHistoryService,
 ) {
     /** 회원으로 찾는데 그 회원에 주체 매핑이 없으면(탈퇴 등) 빈 목록이다. 탈퇴한 회원의 결제는 스토어 ID 로 찾는다. */
     @Transactional(readOnly = true)
@@ -29,7 +29,7 @@ class AdminPaymentService(
                 memberService.getById(it)
                 identityService.subjectKeyOf(it) ?: return Page.empty(pageable)
             }
-        val payments = paymentQueryService.search(query.criteria(subjectKey), pageable)
+        val payments = paymentHistoryService.search(query.criteria(subjectKey), pageable)
         val memberIds = identityService.memberIdsOf(payments.content.map { it.subjectKey }.toSet())
         return payments.map { AdminPayment(it, memberIds[it.subjectKey]) }
     }
