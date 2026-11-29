@@ -8,6 +8,7 @@ import com.nexters.gamss.payment.domain.PaymentStatus
 import com.nexters.gamss.payment.service.search.EnvironmentCriterion
 import com.nexters.gamss.payment.service.search.PaymentCriteria
 import com.nexters.gamss.payment.service.search.PlatformCriterion
+import com.nexters.gamss.payment.service.search.ProductCriterion
 import com.nexters.gamss.payment.service.search.PurchasePeriodCriterion
 import com.nexters.gamss.payment.service.search.StatusCriterion
 import com.nexters.gamss.payment.service.search.StoreIdCriterion
@@ -26,6 +27,7 @@ data class AdminPaymentQuery(
     val environment: PaymentEnvironment? = null,
     val memberId: Long? = null,
     val storeId: String? = null,
+    val productId: String? = null,
 ) {
     init {
         if ((from == null) != (to == null)) {
@@ -45,6 +47,7 @@ data class AdminPaymentQuery(
                 environment?.let(::EnvironmentCriterion),
                 subjectKey?.let(::SubjectCriterion),
                 storeId?.trim()?.takeIf { it.isNotEmpty() }?.let(::StoreIdCriterion),
+                productId?.takeIf { it.isNotBlank() }?.let(::ProductCriterion),
             ),
         )
 

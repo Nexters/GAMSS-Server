@@ -38,7 +38,8 @@ class AdminPaymentController(
             "결제를 구매 시각 최신순으로 조회합니다. 모든 필터는 선택이고 함께 주면 모두 만족하는 결제만 봅니다.\n\n" +
                 "- from, to: 구매일(KST, 양끝 포함). 둘 다 주거나 둘 다 빼야 합니다.\n" +
                 "- memberId: 그 회원의 쿼터 주체로 찾습니다. 탈퇴해 연결이 없는 회원은 빈 목록이니 storeId 로 찾습니다.\n" +
-                "- storeId: Apple transactionId 나 Google orderId 와 정확히 같은 결제.\n\n" +
+                "- storeId: Apple transactionId 나 Google orderId 와 정확히 같은 결제.\n" +
+                "- productId: 그 상품의 결제.\n\n" +
                 "**실패 응답**\n\n" +
                 "| error.code | HTTP | 설명 |\n" +
                 "|---|---|---|\n" +
@@ -54,10 +55,11 @@ class AdminPaymentController(
         @RequestParam(required = false) environment: PaymentEnvironment?,
         @RequestParam(required = false) memberId: Long?,
         @RequestParam(required = false) @Size(max = StoreIdCriterion.MAX_LENGTH) storeId: String?,
+        @RequestParam(required = false) @Size(max = PRODUCT_ID_MAX_LENGTH) productId: String?,
         @RequestParam(defaultValue = "0") @Min(0) page: Int,
         @RequestParam(defaultValue = "20") @Min(1) @Max(MAX_PAGE_SIZE) size: Int,
     ): ApiResponse<PageResponse<AdminPaymentResponse>> {
-        val query = AdminPaymentQuery(from, to, platform, status, environment, memberId, storeId)
+        val query = AdminPaymentQuery(from, to, platform, status, environment, memberId, storeId, productId)
         return ApiResponse.success(PageResponse.from(paymentService.search(query, page, size), AdminPaymentResponse::from))
     }
 
@@ -77,5 +79,8 @@ class AdminPaymentController(
     private companion object {
         const val MAX_PAGE_SIZE = 100L
         const val MAX_STATS_DAYS = 365L
+
+        // payment.product_id 길이
+        const val PRODUCT_ID_MAX_LENGTH = 100
     }
 }

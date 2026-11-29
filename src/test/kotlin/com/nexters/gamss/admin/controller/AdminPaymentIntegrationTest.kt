@@ -106,6 +106,18 @@ class AdminPaymentIntegrationTest {
     }
 
     @Test
+    fun `상품으로 거른다`() {
+        val (member, subject) = mappedMember()
+        val large = payment(subject, productId = "token_1000000")
+        payment(subject)
+
+        list("memberId" to member.id, "productId" to "token_1000000").andExpect {
+            jsonPath("$.data.totalElements") { value(1) }
+            jsonPath("$.data.content[0].id") { value(large.id.toInt()) }
+        }
+    }
+
+    @Test
     fun `Apple 거래 ID 나 Google 주문 ID 로 결제 하나를 찾는다`() {
         val (_, subject) = mappedMember()
         val apple = payment(subject, platform = PaymentPlatform.APPLE)
@@ -221,6 +233,7 @@ class AdminPaymentIntegrationTest {
         environment: PaymentEnvironment = PaymentEnvironment.PRODUCTION,
         purchasedAt: Instant = Instant.parse("2026-11-04T00:00:00Z"),
         orderId: String? = null,
+        productId: String = "token_300000",
         refunded: Long = 0,
         consumed: Boolean = false,
     ): Payment {
@@ -231,7 +244,7 @@ class AdminPaymentIntegrationTest {
                 storeTransactionKey = UUID.randomUUID().toString().replace("-", ""),
                 storePurchaseToken = null,
                 storeOrderId = orderId,
-                productId = "token_300000",
+                productId = productId,
                 quantity = 1,
                 grantedTokens = 300_000,
                 environment = environment,
