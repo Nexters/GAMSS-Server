@@ -17,7 +17,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { label: '대시보드', to: '/dashboard', icon: LayoutDashboard },
   { label: '회원 관리', to: '/members', icon: Users },
-  { label: '결제 내역', to: '/payments', icon: CreditCard },
+  { label: '결제 관리', to: '/payments', icon: CreditCard },
   { label: '관리자 관리', to: '/admin-accounts', icon: ShieldCheck },
   { label: '토큰 사용량', to: '/token-usage', icon: Coins },
   { label: '대화 품질', to: '/conversation-quality', icon: MessageSquareText },
@@ -36,7 +36,7 @@ function sectionOf(pathname: string): string {
     return '회원 관리'
   }
   if (pathname.startsWith('/payments')) {
-    return '결제 내역'
+    return '결제 관리'
   }
   if (pathname.startsWith('/admin-accounts')) {
     return '관리자 관리'

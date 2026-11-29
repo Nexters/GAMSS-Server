@@ -1,13 +1,18 @@
-import { Badge } from '@/components/ui/badge'
-import { STATUS_LABEL, type PaymentStatus } from '@/types/payment'
-
-const VARIANT: Record<PaymentStatus, 'success' | 'destructive' | 'secondary' | 'muted'> = {
-  NORMAL: 'success',
-  PARTIALLY_REFUNDED: 'secondary',
-  REFUNDED: 'destructive',
-  CONSUME_PENDING: 'muted',
-}
+import { cn } from '@/lib/utils'
+import { STATUS_META, type PaymentStatus } from '@/types/payment'
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
-  return <Badge variant={VARIANT[status]}>{STATUS_LABEL[status]}</Badge>
+  const meta = STATUS_META[status]
+  return (
+    <span
+      title={meta.hint}
+      className={cn(
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+        meta.className,
+      )}
+    >
+      <span className={cn('size-1.5 rounded-full', meta.dot)} />
+      {meta.label}
+    </span>
+  )
 }

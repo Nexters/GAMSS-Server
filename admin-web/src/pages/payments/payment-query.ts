@@ -9,10 +9,11 @@ export interface PaymentQuery {
   environment: '' | PaymentEnvironment
   memberId: string
   storeId: string
+  productId: string
   page: number
 }
 
-const TEXT_KEYS = ['from', 'to', 'platform', 'status', 'environment', 'memberId', 'storeId'] as const
+const TEXT_KEYS = ['from', 'to', 'platform', 'status', 'environment', 'memberId', 'storeId', 'productId'] as const
 
 export function readPaymentQuery(params: URLSearchParams): PaymentQuery {
   return {
@@ -23,6 +24,7 @@ export function readPaymentQuery(params: URLSearchParams): PaymentQuery {
     environment: (params.get('environment') ?? '') as PaymentQuery['environment'],
     memberId: params.get('memberId') ?? '',
     storeId: params.get('storeId') ?? '',
+    productId: params.get('productId') ?? '',
     page: Math.max(1, Number(params.get('page') ?? '1') || 1),
   }
 }
@@ -52,4 +54,19 @@ export function toApiUrl(query: PaymentQuery, pageSize: number): string {
   params.set('page', String(query.page - 1))
   params.set('size', String(pageSize))
   return `/api/admin/payments?${params.toString()}`
+}
+
+export const EMPTY_FILTERS: Omit<PaymentQuery, 'page'> = {
+  from: '',
+  to: '',
+  platform: '',
+  status: '',
+  environment: '',
+  memberId: '',
+  storeId: '',
+  productId: '',
+}
+
+export function hasFilter(query: PaymentQuery): boolean {
+  return TEXT_KEYS.some((key) => query[key] !== '')
 }
