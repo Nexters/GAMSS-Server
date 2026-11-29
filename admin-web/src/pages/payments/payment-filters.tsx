@@ -36,6 +36,13 @@ export function PaymentFilters({
     onChange({ memberId: memberId.trim(), storeId: storeId.trim() })
   }
 
+  // 제출하지 않은 입력은 조건에 없어서 조건만 비우면 입력란에 남는다.
+  const reset = () => {
+    setMemberId('')
+    setStoreId('')
+    onChange(EMPTY_FILTERS)
+  }
+
   return (
     <div className="space-y-3 border-b p-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -139,7 +146,7 @@ export function PaymentFilters({
           </span>
         )}
         {hasFilter(query) && (
-          <Button type="button" variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" onClick={() => onChange(EMPTY_FILTERS)}>
+          <Button type="button" variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" onClick={reset}>
             <RotateCcw className="size-3.5" />
             초기화
           </Button>
