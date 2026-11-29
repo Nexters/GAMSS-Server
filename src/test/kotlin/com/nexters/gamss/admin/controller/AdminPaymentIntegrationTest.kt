@@ -82,6 +82,17 @@ class AdminPaymentIntegrationTest {
     }
 
     @Test
+    fun `조건 없이 보면 모든 결제를 구매 최신순으로 보여준다`() {
+        val (_, subject) = mappedMember()
+        val latest = payment(subject, purchasedAt = Instant.parse("2999-01-01T00:00:00Z"))
+
+        list().andExpect {
+            status { isOk() }
+            jsonPath("$.data.content[0].id") { value(latest.id.toInt()) }
+        }
+    }
+
+    @Test
     fun `플랫폼과 환경으로 거른다`() {
         val (member, subject) = mappedMember()
         val googleProduction = payment(subject, platform = PaymentPlatform.GOOGLE)
