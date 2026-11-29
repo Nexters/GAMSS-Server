@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, Copy, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format'
-import { ENVIRONMENT_LABEL, PLATFORM_LABEL, STATUS_META, productLabel, type Payment } from '@/types/payment'
+import { ENVIRONMENT_LABEL, PLATFORM_LABEL, STATUS_META, formatWon, productLabel, type Payment } from '@/types/payment'
 import { PaymentStatusBadge } from './payment-status-badge'
 import { SandboxTag } from './sandbox-tag'
 
@@ -22,7 +22,7 @@ export function PaymentDetailPanel({ payment, onClose }: { payment: Payment; onC
       <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="min-w-0 space-y-1.5">
           <p className="truncate text-base font-semibold tracking-tight">
-            {productLabel(payment.productId)}
+            {productLabel(payment.unitTokens)}
             {payment.quantity > 1 && <span className="ml-1 font-normal text-muted-foreground">x{payment.quantity}</span>}
           </p>
           <div className="flex items-center gap-1.5">
@@ -52,6 +52,11 @@ export function PaymentDetailPanel({ payment, onClose }: { payment: Payment; onC
           </Field>
           <Field label="상품 ID">
             <span className="font-mono text-xs">{payment.productId}</span>
+          </Field>
+          <Field label="판매액">
+            {formatWon(payment.listAmountKrw)}
+            {payment.refundedAmountKrw > 0 && <span className="ml-1.5 text-rose-600">환불 -{formatWon(payment.refundedAmountKrw)}</span>}
+            <p className="mt-1 text-[11px] text-muted-foreground">결제 당시 정가 x 수량입니다. 스토어 수수료와 할인은 빼지 않았습니다.</p>
           </Field>
           {payment.storeOrderId && (
             <Field label="주문 ID">

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ApiError } from '@/lib/api'
-import type { Payment, PaymentPage } from '@/types/payment'
+import { productLabel, type Payment, type PaymentPage } from '@/types/payment'
 import { PaymentDetailPanel } from './payment-detail-panel'
 import { PaymentFilters } from './payment-filters'
 import { toApiUrl, type PaymentQuery } from './payment-query'
@@ -38,7 +38,11 @@ export function PaymentList({
   return (
     <>
       <Card className="overflow-hidden">
-        <PaymentFilters query={query} onChange={onChange} />
+        <PaymentFilters
+          query={query}
+          onChange={onChange}
+          productName={query.productId && page?.content[0] ? productLabel(page.content[0].unitTokens) : undefined}
+        />
 
         {isError && !page ? (
           // 없는 회원 ID 처럼 조건이 틀린 경우도 있어 서버가 알려 준 이유를 그대로 보여 준다.

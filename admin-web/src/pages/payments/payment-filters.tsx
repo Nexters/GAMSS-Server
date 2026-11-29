@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { ENVIRONMENT_LABEL, PAYMENT_STATUSES, PLATFORM_LABEL, STATUS_META, productLabel } from '@/types/payment'
+import { ENVIRONMENT_LABEL, PAYMENT_STATUSES, PLATFORM_LABEL, STATUS_META } from '@/types/payment'
 import { EMPTY_FILTERS, hasFilter, type PaymentQuery } from './payment-query'
 
 type ChangeQuery = (patch: Partial<PaymentQuery>) => void
@@ -15,7 +15,16 @@ const STATUS_TABS: { value: PaymentQuery['status']; label: string }[] = [
 ]
 
 /** 고르는 조건은 바로 반영하고, 입력하는 ID 는 Enter 로 반영한다(키마다 조회하지 않게). */
-export function PaymentFilters({ query, onChange }: { query: PaymentQuery; onChange: ChangeQuery }) {
+export function PaymentFilters({
+  query,
+  onChange,
+  productName,
+}: {
+  query: PaymentQuery
+  onChange: ChangeQuery
+  /** 상품 조건의 이름. 목록에서 알아낸다. 결과가 없어 모르면 상품 ID 를 보여 준다. */
+  productName?: string
+}) {
   const [memberId, setMemberId] = useState(query.memberId)
   const [storeId, setStoreId] = useState(query.storeId)
 
@@ -118,7 +127,7 @@ export function PaymentFilters({ query, onChange }: { query: PaymentQuery; onCha
         {query.productId && (
           <span className="inline-flex h-8 items-center gap-1 rounded-md border bg-muted/40 pl-2.5 pr-1 text-xs">
             <span className="text-muted-foreground">상품</span>
-            <span className="font-medium">{productLabel(query.productId)}</span>
+            <span className="font-medium">{productName ?? query.productId}</span>
             <button
               type="button"
               onClick={() => onChange({ productId: '' })}

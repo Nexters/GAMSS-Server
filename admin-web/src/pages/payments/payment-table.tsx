@@ -3,12 +3,12 @@ import { CreditCard } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { PLATFORM_LABEL, productLabel, type Payment } from '@/types/payment'
+import { PLATFORM_LABEL, formatWon, productLabel, type Payment } from '@/types/payment'
 import { PaymentStatusBadge } from './payment-status-badge'
 import { shortDateTime, storeIdOf } from './payment-format'
 import { SandboxTag } from './sandbox-tag'
 
-const COLUMN_COUNT = 7
+const COLUMN_COUNT = 8
 
 export function PaymentTable({
   payments,
@@ -33,7 +33,8 @@ export function PaymentTable({
             <TableHead className="w-32">구매 시각</TableHead>
             <TableHead className="w-40">상품</TableHead>
             <TableHead className="w-32">스토어</TableHead>
-            <TableHead className="w-32 text-right">지급 토큰</TableHead>
+            <TableHead className="w-28 text-right">판매액</TableHead>
+            <TableHead className="w-28 text-right">지급 토큰</TableHead>
             <TableHead className="w-32">상태</TableHead>
             <TableHead className="min-w-[14rem]">주문 / 거래 ID</TableHead>
             <TableHead className="w-24">회원</TableHead>
@@ -45,7 +46,7 @@ export function PaymentTable({
               <TableRow key={i} className="hover:bg-transparent">
                 {Array.from({ length: COLUMN_COUNT }).map((__, j) => (
                   <TableCell key={j}>
-                    <Skeleton className={cn('h-4', j === 5 ? 'w-40' : 'w-16')} />
+                    <Skeleton className={cn('h-4', j === 6 ? 'w-40' : 'w-16')} />
                   </TableCell>
                 ))}
               </TableRow>
@@ -74,7 +75,7 @@ export function PaymentTable({
                 </TableCell>
                 <TableCell>
                   <p className="whitespace-nowrap font-medium">
-                    {productLabel(payment.productId)}
+                    {productLabel(payment.unitTokens)}
                     {payment.quantity > 1 && <span className="ml-1 font-normal text-muted-foreground">x{payment.quantity}</span>}
                   </p>
                 </TableCell>
@@ -82,10 +83,16 @@ export function PaymentTable({
                   {PLATFORM_LABEL[payment.platform]}
                   {payment.environment === 'SANDBOX' && <SandboxTag className="ml-1.5" />}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="whitespace-nowrap text-right tabular-nums">
+                  {formatWon(payment.listAmountKrw)}
+                  {payment.refundedAmountKrw > 0 && (
+                    <p className="text-xs text-rose-600">-{formatWon(payment.refundedAmountKrw)}</p>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-right tabular-nums">
                   {payment.grantedTokens.toLocaleString()}
                   {payment.refundedTokens > 0 && (
-                    <p className="text-xs text-rose-600">-{payment.refundedTokens.toLocaleString()} 회수</p>
+                    <p className="text-xs text-rose-600">-{payment.refundedTokens.toLocaleString()}</p>
                   )}
                 </TableCell>
                 <TableCell>

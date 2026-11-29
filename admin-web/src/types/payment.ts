@@ -9,9 +9,12 @@ export interface Payment {
   environment: PaymentEnvironment
   status: PaymentStatus
   productId: string
+  unitTokens: number
   quantity: number
   grantedTokens: number
   refundedTokens: number
+  listAmountKrw: number
+  refundedAmountKrw: number
   storeTransactionKey: string
   storeOrderId: string | null
   purchasedAt: string
@@ -31,11 +34,14 @@ export interface SalesTally {
   quantity: number
   grantedTokens: number
   refundedTokens: number
+  salesAmountKrw: number
+  refundedAmountKrw: number
+  netSalesAmountKrw: number
 }
 
 export interface PaymentSalesStats {
   total: SalesTally
-  products: { productId: string; tally: SalesTally }[]
+  products: { productId: string; unitTokens: number; tally: SalesTally }[]
   daily: { date: string; tally: SalesTally }[]
 }
 
@@ -78,13 +84,9 @@ export const STATUS_META: Record<PaymentStatus, { label: string; hint: string; d
 
 export const PAYMENT_STATUSES = Object.keys(STATUS_META) as PaymentStatus[]
 
-/** "token_300000" → "30만 토큰". 규칙에 맞지 않는 ID 는 그대로 보여 준다. */
-export function productLabel(productId: string): string {
-  const tokens = productTokens(productId)
-  if (tokens === Number.MAX_SAFE_INTEGER) {
-    return productId
-  }
-  return `${formatTokens(tokens)} 토큰`
+/** 상품 1개의 토큰 양으로 만든 이름. 300000 → "30만 토큰". */
+export function productLabel(unitTokens: number): string {
+  return `${formatTokens(unitTokens)} 토큰`
 }
 
 /** 1,000,000 → "100만", 2,166,666 → "216.7만", 9,999 → "9,999". 만 단위 아래는 반올림한다. */
@@ -95,8 +97,7 @@ export function formatTokens(amount: number): string {
   return `${(Math.round(amount / 1_000) / 10).toLocaleString()}만`
 }
 
-/** 상품 ID 의 토큰 양. 규칙에 맞지 않으면 맨 뒤로 보낸다. */
-export function productTokens(productId: string): number {
-  const match = /^token_(\d+)$/.exec(productId)
-  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER
+/** 12345 → "12,345원" */
+export function formatWon(amount: number): string {
+  return `${amount.toLocaleString()}원`
 }

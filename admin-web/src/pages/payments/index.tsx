@@ -23,7 +23,7 @@ export function PaymentsPage() {
     <div className="space-y-8">
       <PageHeader
         title="결제 관리"
-        description="스토어 결제를 찾아보고 판매 추이를 봅니다. 고객 문의는 주문 ID 나 거래 ID 로 결제를 찾습니다."
+        description="매출과 판매 추이를 보고 스토어 결제를 찾습니다. 고객 문의는 주문 ID 나 거래 ID 로 결제를 찾습니다."
         actions={
           <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="w-28" aria-label="판매 현황 기간">
             <option value="7">최근 7일</option>
@@ -36,7 +36,7 @@ export function PaymentsPage() {
       <section className="space-y-4">
         <SectionTitle
           title="판매 현황"
-          description={`최근 ${days}일 실결제 기준(Sandbox 제외). 원화 매출은 App Store Connect 와 Play Console 보고서를 봅니다.`}
+          description={`최근 ${days}일 실결제(Sandbox 제외). 매출은 정가 x 수량이라 스토어 수수료와 할인이 빠지지 않았고, 정산액은 스토어 보고서가 기준입니다.`}
         />
         <Suspense fallback={<Skeleton className="h-[392px]" />}>
           <SalesStats days={days} selectedProduct={query.productId} onSelectProduct={(productId) => change({ productId })} />
