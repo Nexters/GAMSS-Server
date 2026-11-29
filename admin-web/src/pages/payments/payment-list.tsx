@@ -1,13 +1,13 @@
 import { useCustom } from '@refinedev/core'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { ApiError } from '@/lib/api'
 import type { PaymentPage } from '@/types/payment'
 import { PaymentFilters } from './payment-filters'
 import { readPaymentQuery, toApiUrl, toSearchParams, type PaymentQuery } from './payment-query'
 import { PaymentTable } from './payment-table'
-import { SectionError } from '../dashboard/chart-shared'
 
 const PAGE_SIZE = 20
 
@@ -16,7 +16,7 @@ export function PaymentList() {
   const query = readPaymentQuery(searchParams)
   const url = toApiUrl(query, PAGE_SIZE)
 
-  const { data, isLoading, isError, refetch } = useCustom<PaymentPage>({
+  const { data, isLoading, isError, error, refetch } = useCustom<PaymentPage>({
     url,
     method: 'get',
     queryOptions: { queryKey: ['admin-payments', url] },
@@ -35,8 +35,15 @@ export function PaymentList() {
       <PaymentFilters query={query} onChange={change} />
 
       {isError && !page ? (
-        <div className="p-3">
-          <SectionError onRetry={() => refetch()} />
+        // 없는 회원 ID 처럼 조건이 틀린 경우도 있어 서버가 알려 준 이유를 그대로 보여 준다.
+        <div className="flex flex-col items-start gap-3 p-6">
+          <p className="text-sm text-muted-foreground">
+            {error instanceof ApiError && error.detail ? error.detail : '결제 내역을 불러오지 못했습니다.'}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <RotateCcw className="size-4" />
+            다시 시도
+          </Button>
         </div>
       ) : (
         <PaymentTable
