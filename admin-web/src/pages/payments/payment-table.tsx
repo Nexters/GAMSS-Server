@@ -28,7 +28,7 @@ export function PaymentTable({
           <TableHead>상품</TableHead>
           <TableHead className="w-28 text-right">지급 / 회수</TableHead>
           <TableHead className="w-28">상태</TableHead>
-          <TableHead>주문·거래 ID</TableHead>
+          <TableHead>주문 / 거래 ID</TableHead>
           <TableHead className="w-20">회원</TableHead>
           <TableHead className="w-16">ID</TableHead>
         </TableRow>

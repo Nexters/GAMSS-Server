@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
 
-@Tag(name = "백오피스 결제", description = "관리자용 결제 내역·판매 통계 API (ROLE_ADMIN 필요)")
+@Tag(name = "백오피스 결제", description = "관리자용 결제 내역과 판매 통계 API (ROLE_ADMIN 필요)")
 @Validated
 @RestController
 @RequestMapping("/api/admin/payments")
