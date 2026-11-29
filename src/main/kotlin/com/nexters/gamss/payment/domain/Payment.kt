@@ -110,6 +110,8 @@ class Payment(
         }
     }
 
+    fun status(): PaymentStatus = PaymentStatus.of(platform, grantedTokens, refundedTokens, consumedAt != null)
+
     fun purchaseRefId(): String = "$PURCHASE_REF_PREFIX:$platform:$storeTransactionKey"
 
     /** [sourceId] 는 환불을 알려 온 출처(웹훅 알림 ID 등)다. 같은 출처는 같은 변동으로 묶인다. */
