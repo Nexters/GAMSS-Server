@@ -62,7 +62,9 @@ class TokenWalletService(
         change: TokenWalletChange,
         balance: PaidTokenBalance,
     ): TokenWalletResult {
-        check(existing.isReplayOf(change)) { "같은 멱등 키로 다른 변경이 들어왔습니다: refId=${change.refId}" }
+        if (!existing.isReplayOf(change)) {
+            throw TokenLedgerReplayMismatchException(change.refId)
+        }
         return TokenWalletResult(appliedAmount = existing.amount, balance = balance.value, replayed = true)
     }
 }
