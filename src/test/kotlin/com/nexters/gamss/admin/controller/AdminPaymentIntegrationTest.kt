@@ -247,6 +247,7 @@ class AdminPaymentIntegrationTest {
                 productId = productId,
                 quantity = 1,
                 grantedTokens = 300_000,
+                listAmountKrw = 990,
                 environment = environment,
                 purchasedAt = purchasedAt,
             )

@@ -24,10 +24,19 @@ class TokenProduct(
     val active: Boolean,
     @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
     val updatedAt: Instant,
+    /** 원화 정가(부가세 포함 소비자가). 스토어가 실제로 받는 금액과는 다르다. */
+    @Column(name = "list_price_krw", nullable = false, insertable = false, updatable = false)
+    val listPriceKrw: Long,
 ) {
     /** 한 거래에 여러 개를 살 수 있다(Google 다중 수량). 넘치면 지급하지 않고 예외로 끊는다. */
     fun tokensFor(quantity: Int): Long {
         require(quantity > 0) { "구매 수량은 양수여야 합니다: $quantity" }
         return Math.multiplyExact(tokenAmount, quantity.toLong())
+    }
+
+    /** 정가 기준 판매액. [tokensFor] 와 같은 수량 규칙을 따른다. */
+    fun listAmountFor(quantity: Int): Long {
+        require(quantity > 0) { "구매 수량은 양수여야 합니다: $quantity" }
+        return Math.multiplyExact(listPriceKrw, quantity.toLong())
     }
 }

@@ -70,7 +70,7 @@ interface PaymentRepository :
     /** 판매 집계용. 한 환경의 [[from], [to]) 구매를 집계에 필요한 값만 읽는다. */
     @Query(
         "select new com.nexters.gamss.payment.domain.PaymentSale(" +
-            "p.purchasedAt, p.productId, p.quantity, p.grantedTokens, p.refundedTokens) " +
+            "p.purchasedAt, p.productId, p.quantity, p.grantedTokens, p.refundedTokens, p.listAmountKrw) " +
             "from Payment p where p.environment = :environment and p.purchasedAt >= :from and p.purchasedAt < :to",
     )
     fun findSales(

@@ -63,7 +63,7 @@ class AdminPaymentStatsIntegrationTest {
         payment(todayStart, environment = PaymentEnvironment.SANDBOX)
         payment(todayStart, environment = PaymentEnvironment.PRODUCTION)
 
-        assertEquals(SalesTally(1, 1, 300_000, 0), statsService.stats(1).total - before.total)
+        assertEquals(SalesTally(1, 1, 300_000, 0, 990, 0), statsService.stats(1).total - before.total)
     }
 
     @Test
@@ -77,18 +77,21 @@ class AdminPaymentStatsIntegrationTest {
 
         val after = statsService.stats(2)
         assertEquals(listOf(today.minusDays(1), today), after.daily.map { it.date })
-        assertEquals(SalesTally(1, 2, 600_000, 0), after.dailyOn(0) - before.dailyOn(0))
-        assertEquals(SalesTally(1, 1, 300_000, 0), after.dailyOn(1) - before.dailyOn(1))
+        assertEquals(SalesTally(1, 2, 600_000, 0, 1_980, 0), after.dailyOn(0) - before.dailyOn(0))
+        assertEquals(SalesTally(1, 1, 300_000, 0, 990, 0), after.dailyOn(1) - before.dailyOn(1))
     }
 
     @Test
-    fun `상품별로 판매 수량과 회수 토큰을 센다`() {
+    fun `상품별로 판매 수량과 회수 토큰, 정가 기준 판매액과 환불액을 센다`() {
         val todayStart = KstDashboardDates.startOfDay(KstDashboardDates.today())
         val before = statsService.stats(1)
 
-        payment(todayStart, productId = PRODUCT, quantity = 3, refunded = 100)
+        payment(todayStart, productId = PRODUCT, quantity = 3, refunded = 300_000)
 
-        assertEquals(SalesTally(1, 3, 900_000, 100), statsService.stats(1).productTally(PRODUCT) - before.productTally(PRODUCT))
+        assertEquals(
+            SalesTally(1, 3, 900_000, 300_000, 2_970, 990),
+            statsService.stats(1).productTally(PRODUCT) - before.productTally(PRODUCT),
+        )
     }
 
     @Test
@@ -122,6 +125,7 @@ class AdminPaymentStatsIntegrationTest {
                 productId = productId,
                 quantity = quantity,
                 grantedTokens = 300_000L * quantity,
+                listAmountKrw = 990L * quantity,
                 environment = environment,
                 purchasedAt = purchasedAt,
             )
@@ -140,6 +144,8 @@ class AdminPaymentStatsIntegrationTest {
             quantity - other.quantity,
             grantedTokens - other.grantedTokens,
             refundedTokens - other.refundedTokens,
+            salesAmountKrw - other.salesAmountKrw,
+            refundedAmountKrw - other.refundedAmountKrw,
         )
 
     private companion object {

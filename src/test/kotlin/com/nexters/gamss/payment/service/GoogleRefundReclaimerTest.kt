@@ -141,6 +141,7 @@ class GoogleRefundReclaimerTest {
                 productId = "token_300000",
                 quantity = quantity,
                 grantedTokens = grantedTokens,
+                listAmountKrw = 990L * quantity,
                 environment = PaymentEnvironment.PRODUCTION,
                 purchasedAt = Instant.parse("2026-11-06T00:00:00Z"),
             )

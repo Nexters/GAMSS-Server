@@ -13,4 +13,7 @@ data class RefundProgress(
     val none: Boolean get() = refundedTokens == 0L
     val full: Boolean get() = refundedTokens == grantedTokens
     val partial: Boolean get() = !none && !full
+
+    /** [amount] 중 회수한 토큰 비율만큼의 몫. 원 단위 아래는 버린다. */
+    fun refundedShareOf(amount: Long): Long = Math.multiplyExact(amount, refundedTokens) / grantedTokens
 }

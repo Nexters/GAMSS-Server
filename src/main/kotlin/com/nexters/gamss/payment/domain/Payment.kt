@@ -40,6 +40,9 @@ class Payment(
     val quantity: Int,
     @Column(name = "granted_tokens", nullable = false, updatable = false)
     val grantedTokens: Long,
+    /** 결제 당시 정가 x 수량. 정가가 나중에 바뀌어도 지난 매출이 흔들리지 않게 남긴다. */
+    @Column(name = "list_amount_krw", nullable = false, updatable = false)
+    val listAmountKrw: Long,
     @Enumerated(EnumType.STRING)
     @Column(name = "environment", length = 20, nullable = false, updatable = false)
     val environment: PaymentEnvironment,
@@ -49,6 +52,7 @@ class Payment(
     init {
         require(quantity > 0) { "구매 수량은 양수여야 합니다: $quantity" }
         require(grantedTokens > 0) { "지급량은 양수여야 합니다: $grantedTokens" }
+        require(listAmountKrw > 0) { "정가 기준 판매액은 양수여야 합니다: $listAmountKrw" }
     }
 
     @Id
@@ -109,6 +113,12 @@ class Payment(
             "회수 목표는 0 이상 지급량($grantedTokens) 이하여야 합니다: $targetRefundedTokens"
         }
     }
+
+    /** 상품 1개의 토큰 양. 지급량은 토큰 양 x 수량이다. */
+    fun unitTokens(): Long = grantedTokens / quantity
+
+    /** 정가 기준 판매액 중 환불로 빠진 몫. 회수한 토큰 비율만큼이다. */
+    fun refundedAmountKrw(): Long = RefundProgress(grantedTokens, refundedTokens).refundedShareOf(listAmountKrw)
 
     fun status(): PaymentStatus = PaymentStatus.of(platform, grantedTokens, refundedTokens, consumedAt != null)
 

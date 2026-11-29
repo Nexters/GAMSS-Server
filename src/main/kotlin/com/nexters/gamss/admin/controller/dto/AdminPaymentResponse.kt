@@ -20,12 +20,18 @@ data class AdminPaymentResponse(
     val status: String,
     @field:Schema(description = "상품 ID", example = "token_300000")
     val productId: String,
+    @field:Schema(description = "상품 1개의 토큰 양", example = "300000")
+    val unitTokens: Long,
     @field:Schema(description = "구매 수량", example = "1")
     val quantity: Int,
     @field:Schema(description = "지급한 토큰", example = "300000")
     val grantedTokens: Long,
     @field:Schema(description = "회수한 토큰", example = "0")
     val refundedTokens: Long,
+    @field:Schema(description = "정가 기준 판매액(원). 결제 당시 정가 x 수량", example = "990")
+    val listAmountKrw: Long,
+    @field:Schema(description = "판매액 중 환불로 빠진 몫(원)", example = "0")
+    val refundedAmountKrw: Long,
     @field:Schema(description = "거래 키. Apple 은 transactionId, Google 은 purchaseToken 의 SHA-256 hex", example = "2000000123456789")
     val storeTransactionKey: String,
     @field:Schema(description = "Google orderId. Apple 은 null", example = "GPA.1234-5678-9012-34567")
@@ -45,9 +51,12 @@ data class AdminPaymentResponse(
                 environment = payment.environment.name,
                 status = payment.status().name,
                 productId = payment.productId,
+                unitTokens = payment.unitTokens(),
                 quantity = payment.quantity,
                 grantedTokens = payment.grantedTokens,
                 refundedTokens = payment.refundedTokens,
+                listAmountKrw = payment.listAmountKrw,
+                refundedAmountKrw = payment.refundedAmountKrw(),
                 storeTransactionKey = payment.storeTransactionKey,
                 storeOrderId = payment.storeOrderId,
                 purchasedAt = payment.purchasedAt,

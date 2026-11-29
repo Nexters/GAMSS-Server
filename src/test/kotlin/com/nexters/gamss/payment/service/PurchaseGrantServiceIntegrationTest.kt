@@ -128,7 +128,7 @@ class PurchaseGrantServiceIntegrationTest {
     }
 
     @Test
-    fun `수량이 3 이면 상품 지급량의 3 배를 지급하고 결제와 원장에 남긴다`() {
+    fun `수량이 3 이면 상품 지급량과 정가의 3 배를 결제에 남기고 원장에 지급한다`() {
         val result = grantService.grant(BUYER, purchase(quantity = 3))
 
         assertFalse(result.replayed)
@@ -138,6 +138,7 @@ class PurchaseGrantServiceIntegrationTest {
         val payment = paymentRepository.findById(result.paymentId).get()
         assertEquals(BUYER_SUBJECT, payment.subjectKey)
         assertEquals(900_000, payment.grantedTokens)
+        assertEquals(990L * 3, payment.listAmountKrw)
         assertEquals(TokenLedgerType.PURCHASE, ledgerRepository.findByRefId("purchase:APPLE:tx-1")?.type)
     }
 
@@ -472,7 +473,7 @@ class PurchaseGrantServiceIntegrationTest {
         active: Boolean,
     ) {
         jdbcTemplate.update(
-            "insert into token_product (product_id, token_amount, active, updated_at) values (?, ?, ?, now(6))",
+            "insert into token_product (product_id, token_amount, active, updated_at, list_price_krw) values (?, ?, ?, now(6), 990)",
             productId,
             amount,
             active,
