@@ -1,6 +1,6 @@
 import { useCustomMutation, useShow } from '@refinedev/core'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, UserX } from 'lucide-react'
+import { ArrowLeft, CreditCard, UserX } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Member } from '@/types/member'
 import { Avatar } from '@/components/ui/avatar'
@@ -82,6 +82,14 @@ export function MemberShow() {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
+            )}
+            {member && (
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/payments?memberId=${member.id}`}>
+                  <CreditCard className="size-4" />
+                  결제 내역
+                </Link>
+              </Button>
             )}
             <Button variant="outline" size="sm" asChild>
               <Link to="/members">
