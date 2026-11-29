@@ -1,8 +1,10 @@
 package com.nexters.gamss.admin.controller
 
 import com.nexters.gamss.admin.controller.dto.AdminPaymentResponse
+import com.nexters.gamss.admin.controller.dto.PaymentSalesStatsResponse
 import com.nexters.gamss.admin.service.AdminPaymentQuery
 import com.nexters.gamss.admin.service.AdminPaymentService
+import com.nexters.gamss.admin.service.PaymentSalesStatsService
 import com.nexters.gamss.global.response.ApiResponse
 import com.nexters.gamss.global.response.PageResponse
 import com.nexters.gamss.payment.domain.PaymentEnvironment
@@ -28,6 +30,7 @@ import java.time.LocalDate
 @RequestMapping("/api/admin/payments")
 class AdminPaymentController(
     private val paymentService: AdminPaymentService,
+    private val salesStatsService: PaymentSalesStatsService,
 ) {
     @Operation(
         summary = "결제 목록 조회",
@@ -58,7 +61,21 @@ class AdminPaymentController(
         return ApiResponse.success(PageResponse.from(paymentService.search(query, page, size), AdminPaymentResponse::from))
     }
 
+    @Operation(
+        summary = "판매 통계",
+        description =
+            "최근 days 일(KST, 오늘 포함)의 결제 건수, 상품별 판매 수량, 지급 토큰, 회수 토큰을 합계와 일별로 냅니다.\n\n" +
+                "- Sandbox 결제(심사, TestFlight, Google 테스트 구매)는 뺍니다.\n" +
+                "- 회수 토큰은 환불된 날이 아니라 구매한 날에 셉니다.\n" +
+                "- 원화 매출은 내지 않습니다. App Store Connect 와 Play Console 보고서가 기준입니다.",
+    )
+    @GetMapping("/stats")
+    fun stats(
+        @RequestParam(defaultValue = "30") @Min(1) @Max(MAX_STATS_DAYS) days: Int,
+    ): ApiResponse<PaymentSalesStatsResponse> = ApiResponse.success(PaymentSalesStatsResponse.from(salesStatsService.stats(days)))
+
     private companion object {
         const val MAX_PAGE_SIZE = 100L
+        const val MAX_STATS_DAYS = 365L
     }
 }
