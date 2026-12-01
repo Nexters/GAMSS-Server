@@ -10,6 +10,10 @@ import { readPaymentQuery, toSearchParams, type PaymentQuery } from './payment-q
 // 차트(recharts)는 무거워서 지연 로드해 초기 번들에서 제외한다.
 const SalesStats = lazy(() => import('./sales-stats').then((m) => ({ default: m.SalesStats })))
 
+function kstDate(offsetDays = 0): string {
+  return new Date(Date.now() + 9 * 3600 * 1000 + offsetDays * 86400 * 1000).toISOString().slice(0, 10)
+}
+
 export function PaymentsPage() {
   const [days, setDays] = useState(30)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -18,6 +22,15 @@ export function PaymentsPage() {
   // 조건이 바뀌면 첫 페이지부터 본다.
   const change = (patch: Partial<PaymentQuery>) => setSearchParams(toSearchParams({ ...query, ...patch, page: 1 }))
   const goToPage = (page: number) => setSearchParams(toSearchParams({ ...query, page }))
+  // 위 통계와 같은 결제를 보도록 실결제와 최근 days 일로 함께 거른다.
+  const statsScope = (statsDays: number) => ({ environment: 'PRODUCTION' as const, from: kstDate(1 - statsDays), to: kstDate() })
+  const selectProduct = (productId: string) => change(productId ? { productId, ...statsScope(days) } : { productId })
+  const changeDays = (next: number) => {
+    setDays(next)
+    if (query.productId) {
+      change(statsScope(next))
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -25,7 +38,7 @@ export function PaymentsPage() {
         title="결제 관리"
         description="매출과 판매 추이를 보고 스토어 결제를 찾습니다. 고객 문의는 주문 ID 나 거래 ID 로 결제를 찾습니다."
         actions={
-          <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))} className="w-28" aria-label="판매 현황 기간">
+          <Select value={String(days)} onChange={(e) => changeDays(Number(e.target.value))} className="w-28" aria-label="판매 현황 기간">
             <option value="7">최근 7일</option>
             <option value="30">최근 30일</option>
             <option value="90">최근 90일</option>
@@ -39,7 +52,7 @@ export function PaymentsPage() {
           description={`최근 ${days}일 실결제(Sandbox 제외). 매출은 정가 x 수량이라 스토어 수수료와 할인이 빠지지 않았고, 정산액은 스토어 보고서가 기준입니다.`}
         />
         <Suspense fallback={<Skeleton className="h-[392px]" />}>
-          <SalesStats days={days} selectedProduct={query.productId} onSelectProduct={(productId) => change({ productId })} />
+          <SalesStats days={days} selectedProduct={query.productId} onSelectProduct={selectProduct} />
         </Suspense>
       </section>
 
