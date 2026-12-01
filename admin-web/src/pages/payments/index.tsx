@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Select } from '@/components/ui/select'
@@ -10,27 +10,34 @@ import { readPaymentQuery, toSearchParams, type PaymentQuery } from './payment-q
 // 차트(recharts)는 무거워서 지연 로드해 초기 번들에서 제외한다.
 const SalesStats = lazy(() => import('./sales-stats').then((m) => ({ default: m.SalesStats })))
 
+const STATS_DAYS = [7, 30, 90]
+const DEFAULT_STATS_DAYS = 30
+
 function kstDate(offsetDays = 0): string {
   return new Date(Date.now() + 9 * 3600 * 1000 + offsetDays * 86400 * 1000).toISOString().slice(0, 10)
 }
 
 export function PaymentsPage() {
-  const [days, setDays] = useState(30)
   const [searchParams, setSearchParams] = useSearchParams()
   const query = readPaymentQuery(searchParams)
+  // 통계 기간도 URL 에 두어 새로고침이나 공유한 주소에서 목록 기간과 어긋나지 않게 한다.
+  const requestedDays = Number(searchParams.get('days'))
+  const days = STATS_DAYS.includes(requestedDays) ? requestedDays : DEFAULT_STATS_DAYS
 
+  const navigate = (next: PaymentQuery, nextDays: number) => {
+    const params = toSearchParams(next)
+    if (nextDays !== DEFAULT_STATS_DAYS) {
+      params.set('days', String(nextDays))
+    }
+    setSearchParams(params)
+  }
   // 조건이 바뀌면 첫 페이지부터 본다.
-  const change = (patch: Partial<PaymentQuery>) => setSearchParams(toSearchParams({ ...query, ...patch, page: 1 }))
-  const goToPage = (page: number) => setSearchParams(toSearchParams({ ...query, page }))
+  const change = (patch: Partial<PaymentQuery>) => navigate({ ...query, ...patch, page: 1 }, days)
+  const goToPage = (page: number) => navigate({ ...query, page }, days)
   // 위 통계와 같은 결제를 보도록 실결제와 최근 days 일로 함께 거른다.
   const statsScope = (statsDays: number) => ({ environment: 'PRODUCTION' as const, from: kstDate(1 - statsDays), to: kstDate() })
   const selectProduct = (productId: string) => change(productId ? { productId, ...statsScope(days) } : { productId })
-  const changeDays = (next: number) => {
-    setDays(next)
-    if (query.productId) {
-      change(statsScope(next))
-    }
-  }
+  const changeDays = (next: number) => navigate(query.productId ? { ...query, ...statsScope(next), page: 1 } : query, next)
 
   return (
     <div className="space-y-8">
