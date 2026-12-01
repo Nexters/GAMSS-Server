@@ -14,6 +14,7 @@ import { LlmSettingsPage } from '@/pages/llm-settings'
 import { PromptPlaygroundPage } from '@/pages/prompt-playground'
 import { TokenUsagePage } from '@/pages/token-usage'
 import { ConversationQualityPage } from '@/pages/conversation-quality'
+import { PaymentsPage } from '@/pages/payments'
 
 // mock(로컬) 모드에서는 Firebase 없이 dev-login 을 쓴다.
 const authProvider = import.meta.env.VITE_AUTH_MODE === 'mock' ? devAuthProvider : firebaseAuthProvider
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/members" element={<MemberList />} />
             <Route path="/members/:id" element={<MemberShow />} />
+            <Route path="/payments" element={<PaymentsPage />} />
             <Route path="/admin-accounts" element={<AdminAccountList />} />
             <Route path="/llm-settings" element={<LlmSettingsPage />} />
             <Route path="/playground" element={<PromptPlaygroundPage />} />

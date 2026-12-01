@@ -126,6 +126,7 @@ class PaymentTest {
         productId = "token_300k",
         quantity = 1,
         grantedTokens = granted,
+        listAmountKrw = 990,
         environment = PaymentEnvironment.PRODUCTION,
         purchasedAt = Instant.parse("2026-11-04T00:00:00Z"),
     )

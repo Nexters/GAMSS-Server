@@ -1,10 +1,13 @@
 package com.nexters.gamss.payment.repository
 
 import com.nexters.gamss.payment.domain.Payment
+import com.nexters.gamss.payment.domain.PaymentEnvironment
 import com.nexters.gamss.payment.domain.PaymentPlatform
+import com.nexters.gamss.payment.domain.PaymentSale
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
@@ -12,7 +15,9 @@ import org.springframework.data.repository.query.Param
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-interface PaymentRepository : JpaRepository<Payment, Long> {
+interface PaymentRepository :
+    JpaRepository<Payment, Long>,
+    JpaSpecificationExecutor<Payment> {
     fun findByPlatformAndStoreTransactionKey(
         platform: PaymentPlatform,
         storeTransactionKey: String,
@@ -61,4 +66,16 @@ interface PaymentRepository : JpaRepository<Payment, Long> {
         @Param("createdBefore") createdBefore: Instant,
         pageable: Pageable,
     ): List<Payment>
+
+    /** 판매 집계용. 한 환경의 [[from], [to]) 구매를 집계에 필요한 값만 읽는다. */
+    @Query(
+        "select new com.nexters.gamss.payment.domain.PaymentSale(" +
+            "p.purchasedAt, p.productId, p.quantity, p.grantedTokens, p.refundedTokens, p.listAmountKrw) " +
+            "from Payment p where p.environment = :environment and p.purchasedAt >= :from and p.purchasedAt < :to",
+    )
+    fun findSales(
+        @Param("environment") environment: PaymentEnvironment,
+        @Param("from") from: Instant,
+        @Param("to") to: Instant,
+    ): List<PaymentSale>
 }

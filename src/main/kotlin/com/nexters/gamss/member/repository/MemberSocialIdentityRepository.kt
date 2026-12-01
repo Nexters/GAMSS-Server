@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional
 interface MemberSocialIdentityRepository : JpaRepository<MemberSocialIdentity, Long> {
     fun existsByMemberId(memberId: Long): Boolean
 
+    fun findBySubjectKeyIn(subjectKeys: Collection<String>): List<MemberSocialIdentity>
+
     /**
      * 없으면 만들고 있으면 그대로 둔다.
      *

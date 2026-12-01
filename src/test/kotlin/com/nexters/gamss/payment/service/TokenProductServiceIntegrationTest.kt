@@ -17,7 +17,7 @@ class TokenProductServiceIntegrationTest : RepositoryTest() {
     fun `판매 상품 목록은 활성 상품만 지급량 오름차순으로 돌려준다`() {
         // 상품 행은 마이그레이션으로만 들어가 엔티티로 만들 경로가 없다.
         jdbcTemplate.update(
-            "insert into token_product (product_id, token_amount, active, updated_at) values ('token_retired', 100, false, now(6))",
+            "insert into token_product (product_id, token_amount, active, updated_at, list_price_krw) values ('token_retired', 100, false, now(6), 990)",
         )
 
         val products = productService.activeProducts()

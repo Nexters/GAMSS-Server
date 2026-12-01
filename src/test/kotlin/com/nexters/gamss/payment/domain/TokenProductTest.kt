@@ -21,11 +21,20 @@ class TokenProductTest {
         assertFailsWith<ArithmeticException> { product(Long.MAX_VALUE).tokensFor(2) }
     }
 
-    private fun product(amount: Long) =
-        TokenProduct(
-            productId = "token_test",
-            tokenAmount = amount,
-            active = true,
-            updatedAt = Instant.parse("2026-11-04T00:00:00Z"),
-        )
+    @Test
+    fun `수량만큼 정가를 곱한다`() {
+        assertEquals(2_970, product(300_000, price = 990).listAmountFor(3))
+        assertFailsWith<IllegalArgumentException> { product(300_000, price = 990).listAmountFor(0) }
+    }
+
+    private fun product(
+        amount: Long,
+        price: Long = 990,
+    ) = TokenProduct(
+        productId = "token_test",
+        tokenAmount = amount,
+        active = true,
+        updatedAt = Instant.parse("2026-11-04T00:00:00Z"),
+        listPriceKrw = price,
+    )
 }

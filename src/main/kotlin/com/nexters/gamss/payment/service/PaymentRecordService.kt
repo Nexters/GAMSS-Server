@@ -7,6 +7,7 @@ import com.nexters.gamss.payment.domain.PaymentAccountToken
 import com.nexters.gamss.payment.domain.PaymentEnvironment
 import com.nexters.gamss.payment.domain.PaymentPlatform
 import com.nexters.gamss.payment.domain.StoreTransactionKey
+import com.nexters.gamss.payment.domain.TokenProduct
 import com.nexters.gamss.payment.domain.VerifiedPurchase
 import com.nexters.gamss.payment.repository.PaymentRepository
 import com.nexters.gamss.payment.repository.TokenProductRepository
@@ -56,7 +57,7 @@ class PaymentRecordService(
         if (existing != null) {
             return replay(existing, purchase, subjectKey)
         }
-        val payment = save(purchase, subjectKey, grantedTokensOf(purchase, subjectKey))
+        val payment = save(purchase, subjectKey, availableProductOf(purchase, subjectKey))
         val result = walletService.apply(purchaseChange(payment))
         return GrantResult(paymentId = payment.id, grantedTokens = payment.grantedTokens, balance = result.balance, replayed = false)
     }
@@ -197,10 +198,10 @@ class PaymentRecordService(
      * 결제 기록을 남기지 않으므로 로그만 보고 처리할 수 있어야 한다. Google 거래 키는 해시라 스토어에서
      * 조회할 수 없어서 [VerifiedPurchase.storeOrderId] 를 함께 남기고, 받을 사람을 [subjectKey] 로 남긴다.
      */
-    private fun grantedTokensOf(
+    private fun availableProductOf(
         purchase: VerifiedPurchase,
         subjectKey: String,
-    ): Long {
+    ): TokenProduct {
         val product = productRepository.findByIdOrNull(purchase.productId)
         if (product == null || !product.active) {
             log.error(
@@ -216,13 +217,13 @@ class PaymentRecordService(
             )
             throw BusinessException(ErrorCode.PAYMENT_PRODUCT_UNAVAILABLE)
         }
-        return product.tokensFor(purchase.quantity)
+        return product
     }
 
     private fun save(
         purchase: VerifiedPurchase,
         subjectKey: String,
-        grantedTokens: Long,
+        product: TokenProduct,
     ): Payment {
         val payment =
             Payment(
@@ -233,7 +234,8 @@ class PaymentRecordService(
                 subjectKey = subjectKey,
                 productId = purchase.productId,
                 quantity = purchase.quantity,
-                grantedTokens = grantedTokens,
+                grantedTokens = product.tokensFor(purchase.quantity),
+                listAmountKrw = product.listAmountFor(purchase.quantity),
                 environment = purchase.environment,
                 purchasedAt = purchase.purchasedAt,
             )

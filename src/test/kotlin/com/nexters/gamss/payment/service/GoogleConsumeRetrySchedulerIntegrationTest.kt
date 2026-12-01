@@ -256,6 +256,7 @@ class GoogleConsumeRetrySchedulerIntegrationTest {
                 productId = "token_300k",
                 quantity = 1,
                 grantedTokens = 300_000,
+                listAmountKrw = 990,
                 environment = environment,
                 purchasedAt = now.minus(purchasedAgo),
             ),
