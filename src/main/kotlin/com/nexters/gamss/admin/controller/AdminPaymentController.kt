@@ -66,10 +66,10 @@ class AdminPaymentController(
     @Operation(
         summary = "판매 통계",
         description =
-            "최근 days 일(KST, 오늘 포함)의 결제 건수, 상품별 판매 수량, 지급 토큰, 회수 토큰을 합계와 일별로 냅니다.\n\n" +
+            "최근 days 일(KST, 오늘 포함)의 결제 건수, 상품별 판매 수량, 지급 토큰, 회수 토큰, 정가 기준 매출을 합계와 일별로 냅니다.\n\n" +
                 "- Sandbox 결제(심사, TestFlight, Google 테스트 구매)는 뺍니다.\n" +
                 "- 회수 토큰은 환불된 날이 아니라 구매한 날에 셉니다.\n" +
-                "- 원화 매출은 내지 않습니다. App Store Connect 와 Play Console 보고서가 기준입니다.",
+                "- 매출은 정가 x 수량이라 스토어 수수료와 할인이 빠지지 않았습니다. 정산액은 App Store Connect 와 Play Console 보고서가 기준입니다.",
     )
     @GetMapping("/stats")
     fun stats(

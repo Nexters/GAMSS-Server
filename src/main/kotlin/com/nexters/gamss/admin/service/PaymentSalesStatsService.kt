@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service
 /**
  * 백오피스 판매 통계(#248). 최근 며칠을 KST 날짜로 자른다([KstDashboardDates]).
  *
- * 원화 매출은 내지 않는다. Apple 거래의 price 는 Apple 이 매출 인식에 쓰지 말라는 값이고, 정확한 매출은
- * App Store Connect 와 Play Console 보고서가 기준이다.
+ * 매출은 상품 정가 x 수량이라 스토어 수수료와 할인이 빠지지 않았다. 정산액은 App Store Connect 와
+ * Play Console 보고서가 기준이다.
  */
 @Service
 class PaymentSalesStatsService(
