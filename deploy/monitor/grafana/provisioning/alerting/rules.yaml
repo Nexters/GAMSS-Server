@@ -2215,6 +2215,406 @@
               }
             }
           ]
+        },
+        {
+          "uid": "gamss-payment-verify-failure",
+          "title": "결제 검증 실패(서명·스토어 통신)",
+          "condition": "C",
+          "for": "0m",
+          "isPaused": false,
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "{{ $labels.env }} {{ $labels.platform }} 구매 검증이 30분 동안 {{ humanize $values.B.Value }}번 {{ $labels.reason }} 로 실패했다",
+            "description": "앱이 보낸 구매를 검증하지 못해 503 으로 응답했다. 앱은 거래를 끝내지 않고 다시 보내므로 돈은 나갔는데 토큰은 아직 안 들어간 상태다. signature 는 App Store 거래 서명을 확인하지 못한 것으로, 대개 우리 설정(apple.iap.bundle-id, 루트 인증서) 문제다. 앱 로그에서 \"App Store 거래 서명을 확인할 수 없어\"·\"bundleId 가 설정과 달라\"를 찾는다. store_api_error 는 스토어와 통신하지 못했거나 스토어 응답을 믿을 수 없는 경우로, 스토어 장애·서비스 계정 권한·응답 형식 변화를 본다(수량이 범위를 벗어난 App Store 거래처럼 수동 처리가 필요한 경우도 여기로 온다). 다른 사유(account_mismatch, revoked, unknown_product, invalid)는 대시보드에서 추이로 본다. increase() 는 구간 끝을 외삽해 정수보다 조금 큰 값(예: 1.0001)을 내므로 임계를 반 단위로 둔다."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by (env, platform, reason) (increase(gamss_payment_verify_failure_total{reason=~\"signature|store_api_error\"}[30m]))",
+                "instant": false,
+                "range": true,
+                "editorMode": "code",
+                "intervalMs": 60000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "gamss-payment-webhook-failure",
+          "title": "결제 웹훅 처리 실패",
+          "condition": "C",
+          "for": "0m",
+          "isPaused": false,
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "{{ $labels.env }} {{ $labels.platform }} 결제 웹훅이 30분 동안 {{ humanize $values.B.Value }}번 처리되지 못했다({{ $labels.reason }})",
+            "description": "스토어 웹훅(/api/webhooks/apple, /api/webhooks/google)을 처리하지 못했다. error 는 스토어와 통신하지 못했거나 예상하지 못한 오류로 5xx 를 응답한 것이다. 스토어가 다시 보내고(Apple 은 Production 에서만) 대사 배치가 하루 한 번 다시 맞추지만, 계속되면 지급·회수가 밀린다. invalid_payload 는 Pub/Sub 본문(messageId, data)을 읽지 못해 ack 한 것으로 다시 오지 않는다. 앱 로그에서 \"RTDN\"·\"App Store 알림\"을 찾는다. 인증·서명 실패는 'Google RTDN push 거부'·'App Store 알림 서명 거부' 경보가 따로 맡는다. increase() 는 구간 끝을 외삽해 정수보다 조금 큰 값(예: 1.0001)을 내므로 임계를 반 단위로 둔다."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by (env, platform, reason) (increase(gamss_payment_webhook_failure_total[30m]))",
+                "instant": false,
+                "range": true,
+                "editorMode": "code",
+                "intervalMs": 60000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "gamss-payment-unmatched",
+          "title": "주인을 찾지 못한 결제",
+          "condition": "C",
+          "for": "0m",
+          "isPaused": false,
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "critical"
+          },
+          "annotations": {
+            "summary": "{{ $labels.env }} {{ $labels.platform }} 스토어 알림·대사로 들어온 구매 {{ humanize $values.B.Value }}건의 주인을 찾지 못했다",
+            "description": "스토어 알림이나 대사 배치로 들어온 구매의 계정 토큰(Apple appAccountToken, Google obfuscatedAccountId)이 없거나 우리가 발급한 적 없는 값이라 지급하지 못했다. 돈은 나갔는데 받을 사람을 모르는 상태라 수동 처리 대상이다. 결제 기록이 남지 않으므로 앱 로그의 \"계정 토큰으로 주인을 찾지 못해 지급하지 않았습니다\"가 유일한 흔적이다. platform·key·storeOrderId 로 스토어 콘솔에서 구매자를 확인한다. 다른 환경에서 산 테스트 구매(SANDBOX)는 WARN 으로만 남기고 여기서 세지 않는다. increase() 는 구간 끝을 외삽해 정수보다 조금 큰 값(예: 1.0001)을 내므로 임계를 반 단위로 둔다."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by (env, platform) (increase(gamss_payment_unmatched_total[30m]))",
+                "instant": false,
+                "range": true,
+                "editorMode": "code",
+                "intervalMs": 60000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "gamss-payment-ledger-mismatch",
+          "title": "유료 토큰 잔액·원장 불일치",
+          "condition": "C",
+          "for": "0m",
+          "isPaused": false,
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "critical"
+          },
+          "annotations": {
+            "summary": "{{ $labels.env }} 유료 토큰 잔액이 원장 합계와 다른 주체가 {{ humanize $values.B.Value }}개 있다",
+            "description": "매일 04:40 KST 정합성 점검이 token_wallet.balance 와 token_ledger.amount 합계가 다른 주체를 찾았다. 잔액은 원장과 같은 트랜잭션에서만 바뀌므로, 수동 SQL 이나 버그로 한쪽만 바뀐 것이다. 자동으로 고치지 않는다. 앱 로그에서 \"유료 토큰 잔액이 원장 합계와 다릅니다\"를 찾아 subjectKey 를 확인하고, 그 주체의 원장(token_ledger)과 결제 기록(payment)으로 어느 쪽이 맞는지 판단한다. 점검이 하루 한 번이라 경보는 점검 직후 30분 동안만 발화 상태다. increase() 는 구간 끝을 외삽해 정수보다 조금 큰 값(예: 1.0001)을 내므로 임계를 반 단위로 둔다."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by (env) (increase(gamss_payment_ledger_mismatch_total[30m]))",
+                "instant": false,
+                "range": true,
+                "editorMode": "code",
+                "intervalMs": 60000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     }
