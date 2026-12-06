@@ -19,6 +19,7 @@ import com.nexters.gamss.wallet.repository.TokenLedgerRepository
 import com.nexters.gamss.wallet.repository.TokenWalletRepository
 import com.nexters.gamss.wallet.service.TokenWalletReader
 import com.nexters.gamss.wallet.service.TokenWalletService
+import io.micrometer.core.instrument.MeterRegistry
 import jakarta.persistence.EntityManagerFactory
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -86,6 +87,9 @@ class PurchaseGrantServiceIntegrationTest {
 
     @Autowired
     private lateinit var entityManagerFactory: EntityManagerFactory
+
+    @Autowired
+    private lateinit var meterRegistry: MeterRegistry
 
     private val createdMemberIds = mutableListOf<Long>()
 
@@ -440,6 +444,69 @@ class PurchaseGrantServiceIntegrationTest {
         assertEquals(300_000, retried.changedTokens)
         assertEquals(0, walletReader.balanceOf(BUYER))
     }
+
+    @Test
+    fun `새로 지급한 구매만 플랫폼과 환경별로 센다`() {
+        val sandboxBefore = grants(PaymentEnvironment.SANDBOX)
+        val productionBefore = grants(PaymentEnvironment.PRODUCTION)
+
+        grantService.grant(BUYER, purchase())
+        grantService.grant(BUYER, purchase())
+        grantService.grantFromStoreNotification(purchase(key = "tx-2", environment = PaymentEnvironment.PRODUCTION))
+
+        assertEquals(sandboxBefore + 1, grants(PaymentEnvironment.SANDBOX))
+        assertEquals(productionBefore + 1, grants(PaymentEnvironment.PRODUCTION))
+    }
+
+    @Test
+    fun `더 회수한 환불만 세고 환불 취소와 이미 맞춰진 회수는 세지 않는다`() {
+        grantService.grant(BUYER, purchase())
+        val before = refunds()
+
+        grantService.applyRefund(PaymentPlatform.APPLE, KEY, 300_000, "refund", allowReversal = true)
+        grantService.applyRefund(PaymentPlatform.APPLE, KEY, 300_000, "refund-again", allowReversal = true)
+        grantService.applyRefund(PaymentPlatform.APPLE, KEY, 0, "reversal", allowReversal = true)
+
+        assertEquals(before + 1, refunds())
+    }
+
+    @Test
+    fun `스토어 알림으로 온 실제 구매의 주인을 못 찾을 때만 주인 없는 결제로 센다`() {
+        val unknownToken = "3f2b8c1e-7a4d-4e6b-9c0a-1d2e3f4a5b6c"
+        val before = unmatched()
+
+        assertFailsWith<BusinessException> {
+            grantService.grantFromStoreNotification(purchase(accountToken = unknownToken, environment = PaymentEnvironment.PRODUCTION))
+        }
+        // 다른 환경에서 산 테스트 구매일 수 있는 Sandbox 알림과, 요청한 회원이 있는 앱 요청은 세지 않는다.
+        assertFailsWith<BusinessException> { grantService.grantFromStoreNotification(purchase(accountToken = unknownToken)) }
+        assertFailsWith<BusinessException> {
+            grantService.grant(BUYER, purchase(accountToken = unknownToken, environment = PaymentEnvironment.PRODUCTION))
+        }
+
+        assertEquals(before + 1, unmatched())
+    }
+
+    private fun grants(environment: PaymentEnvironment): Double =
+        meterRegistry
+            .get(PaymentMetrics.GRANT_METRIC)
+            .tags("platform", "apple", "environment", environment.name.lowercase())
+            .counter()
+            .count()
+
+    private fun refunds(): Double =
+        meterRegistry
+            .get(PaymentMetrics.REFUND_METRIC)
+            .tags("platform", "apple")
+            .counter()
+            .count()
+
+    private fun unmatched(): Double =
+        meterRegistry
+            .get(PaymentMetrics.UNMATCHED_METRIC)
+            .tags("platform", "apple")
+            .counter()
+            .count()
 
     private fun purchase(
         key: String = KEY.value,

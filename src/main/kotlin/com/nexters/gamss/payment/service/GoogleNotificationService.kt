@@ -53,7 +53,7 @@ class GoogleNotificationService(
         if (recordRepository.isNotificationHandled(messageId)) {
             return GoogleNotificationOutcome.ACK
         }
-        val notification = decode(messageId, data) ?: return GoogleNotificationOutcome.ACK
+        val notification = decode(messageId, data) ?: return GoogleNotificationOutcome.INVALID_PAYLOAD
         if (notification.packageName != properties.packageName) {
             log.warn("다른 앱의 RTDN 이라 무시합니다: messageId={}, packageName={}", messageId, notification.packageName)
             return GoogleNotificationOutcome.ACK
@@ -255,4 +255,7 @@ enum class GoogleNotificationOutcome {
 
     /** 일시적인 실패라 다시 받아야 한다. 5xx 로 응답한다. */
     RETRY,
+
+    /** 본문을 읽을 수 없다. 다시 받아도 같아 [ACK] 처럼 응답하되, 처리 기록을 남기지 않고 실패로 센다. */
+    INVALID_PAYLOAD,
 }

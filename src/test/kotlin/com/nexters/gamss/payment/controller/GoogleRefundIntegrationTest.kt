@@ -18,6 +18,7 @@ import com.nexters.gamss.payment.repository.PaymentJobCheckpointRepository
 import com.nexters.gamss.payment.repository.PaymentRepository
 import com.nexters.gamss.payment.service.GoogleVoidedPurchaseReconciler
 import com.nexters.gamss.payment.service.PaymentAccountService
+import com.nexters.gamss.payment.service.PaymentMetrics
 import com.nexters.gamss.payment.service.PurchaseGrantService
 import com.nexters.gamss.support.FakeGooglePlayClient
 import com.nexters.gamss.support.FakeGooglePlayClient.Companion.purchase
@@ -286,9 +287,11 @@ class GoogleRefundIntegrationTest {
     fun `Google 과 통신할 수 없으면 503 으로 다시 받고, 다시 오면 처리한다`() {
         google.stub(TOKEN, purchase(accountToken = buyerAccountToken()))
         google.getPurchaseUnavailable = true
+        val before = webhookFailures("error")
 
         push("m-retry", purchasedNotification()).andExpect { status { isServiceUnavailable() } }
         assertFalse(recordRepository.isNotificationHandled("m-retry"))
+        assertEquals(before + 1, webhookFailures("error"))
 
         google.getPurchaseUnavailable = false
         push("m-retry", purchasedNotification()).andExpect { status { isNoContent() } }
@@ -297,7 +300,8 @@ class GoogleRefundIntegrationTest {
 
     /** 형식이 깨진 메시지는 다시 받아도 같으므로 ack 하되, 처리했다고 기록하지는 않는다. */
     @Test
-    fun `형식이 깨진 메시지는 204 로 ack 하고 기록하지 않는다`() {
+    fun `형식이 깨진 메시지는 204 로 ack 하고 기록하지 않되 실패로 센다`() {
+        val before = webhookFailures("invalid_payload")
         val bodies =
             mapOf(
                 "m-no-data" to """{"message": {"messageId": "m-no-data"}}""",
@@ -310,6 +314,7 @@ class GoogleRefundIntegrationTest {
             assertFalse(recordRepository.isNotificationHandled(messageId), messageId)
         }
         pushRaw("""{"message": {"data": "${base64(testNotification())}"}}""").andExpect { status { isNoContent() } }
+        assertEquals(before + 4, webhookFailures("invalid_payload"))
     }
 
     @Test
@@ -797,6 +802,13 @@ class GoogleRefundIntegrationTest {
     private fun lastSuccessGauge(): Double = meterRegistry.get(GoogleVoidedPurchaseReconciler.LAST_SUCCESS_METRIC).gauge().value()
 
     private fun failureCount(): Double = meterRegistry.counter(GoogleVoidedPurchaseReconciler.FAILURE_METRIC).count()
+
+    private fun webhookFailures(reason: String): Double =
+        meterRegistry
+            .get(PaymentMetrics.WEBHOOK_FAILURE_METRIC)
+            .tags("platform", "google", "reason", reason)
+            .counter()
+            .count()
 
     private companion object {
         const val WEBHOOK = "/api/webhooks/google"
