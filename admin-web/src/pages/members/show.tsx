@@ -1,6 +1,6 @@
 import { useCustomMutation, useShow } from '@refinedev/core'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, UserX } from 'lucide-react'
+import { ArrowLeft, CreditCard, UserX } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Member } from '@/types/member'
 import { Avatar } from '@/components/ui/avatar'
@@ -22,6 +22,7 @@ import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/format'
+import { MemberPaidTokens } from './paid-tokens'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -82,6 +83,14 @@ export function MemberShow() {
                 </AlertDialogContent>
               </AlertDialog>
             )}
+            {member && (
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/payments?memberId=${member.id}`}>
+                  <CreditCard className="size-4" />
+                  결제 내역
+                </Link>
+              </Button>
+            )}
             <Button variant="outline" size="sm" asChild>
               <Link to="/members">
                 <ArrowLeft className="size-4" />
@@ -140,6 +149,12 @@ export function MemberShow() {
           )}
         </CardContent>
       </Card>
+
+      {member && (
+        <div className="max-w-4xl">
+          <MemberPaidTokens memberId={member.id} />
+        </div>
+      )}
     </div>
   )
 }

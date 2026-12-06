@@ -56,6 +56,21 @@ enum class ErrorCode(
     // 토큰 상한
     DAILY_TOKEN_LIMIT_EXCEEDED(ErrorKind.QUOTA_EXCEEDED, "오늘 사용할 수 있는 토큰을 모두 사용했습니다. 잠시 후 다시 시도해주세요."),
 
+    // 결제
+    PURCHASE_ACCESS_DENIED(ErrorKind.PERMISSION_DENIED, "본인 계정으로 결제한 구매만 지급할 수 있습니다."),
+    PAYMENT_ACCOUNT_NOT_FOUND(ErrorKind.NOT_FOUND, "구매 계정을 찾을 수 없습니다."),
+    PAYMENT_PRODUCT_UNAVAILABLE(ErrorKind.CONFLICT, "판매 중인 상품이 아닙니다. 고객센터로 문의해주세요."),
+    PAYMENT_NOT_FOUND(ErrorKind.NOT_FOUND, "결제 기록을 찾을 수 없습니다."),
+    PAYMENT_STORE_UNAVAILABLE(ErrorKind.UNAVAILABLE, "스토어에서 구매를 확인할 수 없습니다. 잠시 후 다시 시도해주세요."),
+    PURCHASE_INVALID(ErrorKind.INVALID_INPUT, "확인할 수 없는 구매입니다."),
+    PURCHASE_CANCELLED(ErrorKind.CONFLICT, "취소되었거나 환불된 구매입니다."),
+    PURCHASE_PRODUCT_MISMATCH(ErrorKind.INVALID_INPUT, "구매한 상품이 요청한 상품과 다릅니다."),
+    PURCHASE_QUANTITY_UNSUPPORTED(ErrorKind.CONFLICT, "여러 개를 한 번에 산 구매는 지급할 수 없습니다. 고객센터로 문의해주세요."),
+
+    // 유료 토큰 수동 지급·회수
+    PAID_TOKEN_SUBJECT_NOT_FOUND(ErrorKind.CONFLICT, "토큰 지갑을 찾을 수 없는 회원입니다. 탈퇴했거나 매핑이 아직 없는 회원입니다."),
+    IDEMPOTENCY_KEY_REUSED(ErrorKind.CONFLICT, "이미 다른 요청에 쓴 멱등 키입니다."),
+
     // 백오피스 관리자
     ADMIN_ACCOUNT_ALREADY_EXISTS(ErrorKind.CONFLICT, "이미 등록된 관리자입니다."),
     ADMIN_ACCOUNT_NOT_FOUND(ErrorKind.NOT_FOUND, "관리자를 찾을 수 없습니다."),
@@ -66,6 +81,9 @@ enum class ErrorCode(
 
     // 알림
     INVALID_DEVICE_TOKEN(ErrorKind.INVALID_INPUT, "사용할 수 없는 디바이스 토큰입니다."),
+
+    // 게임
+    INVALID_GAME_SCORE(ErrorKind.INVALID_INPUT, "저장할 수 없는 게임 점수입니다."),
     ;
 
     val code: String get() = name

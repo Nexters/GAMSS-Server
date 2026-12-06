@@ -1,6 +1,6 @@
 import { useGetIdentity, useLogout } from '@refinedev/core'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { Coins, FlaskConical, LayoutDashboard, LogOut, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { Coins, CreditCard, FlaskConical, LayoutDashboard, LogOut, MessageSquareText, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -17,8 +17,10 @@ interface NavItem {
 const NAV: NavItem[] = [
   { label: '대시보드', to: '/dashboard', icon: LayoutDashboard },
   { label: '회원 관리', to: '/members', icon: Users },
+  { label: '결제 관리', to: '/payments', icon: CreditCard },
   { label: '관리자 관리', to: '/admin-accounts', icon: ShieldCheck },
   { label: '토큰 사용량', to: '/token-usage', icon: Coins },
+  { label: '대화 품질', to: '/conversation-quality', icon: MessageSquareText },
   { label: 'LLM 설정', to: '/llm-settings', icon: Sparkles },
   { label: '프롬프트 실험실', to: '/playground', icon: FlaskConical },
 ]
@@ -33,6 +35,9 @@ function sectionOf(pathname: string): string {
   if (pathname.startsWith('/members')) {
     return '회원 관리'
   }
+  if (pathname.startsWith('/payments')) {
+    return '결제 관리'
+  }
   if (pathname.startsWith('/admin-accounts')) {
     return '관리자 관리'
   }
@@ -44,6 +49,9 @@ function sectionOf(pathname: string): string {
   }
   if (pathname.startsWith('/token-usage')) {
     return '토큰 사용량'
+  }
+  if (pathname.startsWith('/conversation-quality')) {
+    return '대화 품질'
   }
   if (pathname.startsWith('/playground')) {
     return '프롬프트 실험실'
