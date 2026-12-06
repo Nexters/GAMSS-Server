@@ -307,6 +307,7 @@ class GoogleRefundIntegrationTest {
                 "m-no-data" to """{"message": {"messageId": "m-no-data"}}""",
                 "m-not-base64" to """{"message": {"data": "not-base64!", "messageId": "m-not-base64"}}""",
                 "m-not-json" to """{"message": {"data": "${base64("{")}", "messageId": "m-not-json"}}""",
+                "m-no-token" to """{"message": {"data": "${base64(purchasedNotification(token = ""))}", "messageId": "m-no-token"}}""",
             )
 
         bodies.forEach { (messageId, body) ->
@@ -314,7 +315,7 @@ class GoogleRefundIntegrationTest {
             assertFalse(recordRepository.isNotificationHandled(messageId), messageId)
         }
         pushRaw("""{"message": {"data": "${base64(testNotification())}"}}""").andExpect { status { isNoContent() } }
-        assertEquals(before + 4, webhookFailures("invalid_payload"))
+        assertEquals(before + 5, webhookFailures("invalid_payload"))
     }
 
     @Test
