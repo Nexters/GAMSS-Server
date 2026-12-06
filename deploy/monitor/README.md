@@ -121,8 +121,12 @@ SQL
 ```bash
 scp -i ~/nexters/ssh-keypair-gamss-monitor.pem -r deploy/monitor/. ubuntu@1.201.126.136:~/app/
 ssh -i ~/nexters/ssh-keypair-gamss-monitor.pem ubuntu@1.201.126.136 \
-  'cd ~/app && docker compose up -d && docker compose exec -T nginx nginx -s reload'
+  'cd ~/app && docker compose up -d && docker compose restart grafana && docker compose exec -T nginx nginx -s reload'
 ```
+
+Grafana 는 파일로 프로비저닝한 알림 규칙·데이터소스·연락처를 기동할 때만 읽는다. compose 설정이 그대로면
+`up -d` 는 컨테이너를 다시 만들지 않으므로, `restart grafana` 를 빼면 새 알림 규칙이 등록되지 않는다.
+대시보드는 30초마다 다시 읽으므로 재시작 없이 반영된다. 재시작하는 동안 잠깐 알림 평가와 접속이 끊긴다.
 
 Prometheus 설정만 바꿨다면 재기동 없이 반영할 수 있다. SIGHUP 은 플래그와 무관하게 동작하고,
 도커가 시그널을 보내므로 이미지 안에 `kill` 유틸이 있는지도 상관없다.
