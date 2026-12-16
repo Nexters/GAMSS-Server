@@ -1,8 +1,11 @@
 package com.nexters.gamss.payment.controller
 
 import com.nexters.gamss.payment.controller.dto.AppleNotificationRequest
+import com.nexters.gamss.payment.domain.PaymentPlatform
 import com.nexters.gamss.payment.service.AppleNotificationOutcome
 import com.nexters.gamss.payment.service.AppleNotificationService
+import com.nexters.gamss.payment.service.PaymentMetrics
+import com.nexters.gamss.payment.service.WebhookFailureReason
 import io.swagger.v3.oas.annotations.Hidden
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -20,16 +23,35 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class AppleWebhookController(
     private val notificationService: AppleNotificationService,
+    private val metrics: PaymentMetrics,
 ) {
     @PostMapping("/api/webhooks/apple")
     fun receive(
         @RequestBody(required = false) body: AppleNotificationRequest?,
     ): ResponseEntity<Void> {
+        // 실패는 웹훅에서만 센다. 알림 기록 대사 배치도 같은 서비스를 부르지만 배치 실패는 따로 센다.
+        // 서명 거부(REJECTED)는 서비스가 이미 세므로 여기서 다시 세지 않는다.
+        val outcome =
+            try {
+                notificationService.handle(body?.signedPayload.orEmpty())
+            } catch (e: RuntimeException) {
+                metrics.recordWebhookFailure(PaymentPlatform.APPLE, WebhookFailureReason.ERROR)
+                throw e
+            }
         val status =
-            when (notificationService.handle(body?.signedPayload.orEmpty())) {
-                AppleNotificationOutcome.ACK -> HttpStatus.OK
-                AppleNotificationOutcome.REJECTED -> HttpStatus.BAD_REQUEST
-                AppleNotificationOutcome.RETRY -> HttpStatus.SERVICE_UNAVAILABLE
+            when (outcome) {
+                AppleNotificationOutcome.ACK -> {
+                    HttpStatus.OK
+                }
+
+                AppleNotificationOutcome.REJECTED -> {
+                    HttpStatus.BAD_REQUEST
+                }
+
+                AppleNotificationOutcome.RETRY -> {
+                    metrics.recordWebhookFailure(PaymentPlatform.APPLE, WebhookFailureReason.ERROR)
+                    HttpStatus.SERVICE_UNAVAILABLE
+                }
             }
         return ResponseEntity.status(status).build()
     }

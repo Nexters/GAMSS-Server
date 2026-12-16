@@ -121,8 +121,12 @@ SQL
 ```bash
 scp -i ~/nexters/ssh-keypair-gamss-monitor.pem -r deploy/monitor/. ubuntu@1.201.126.136:~/app/
 ssh -i ~/nexters/ssh-keypair-gamss-monitor.pem ubuntu@1.201.126.136 \
-  'cd ~/app && docker compose up -d && docker compose exec -T nginx nginx -s reload'
+  'cd ~/app && docker compose up -d && docker compose restart grafana && docker compose exec -T nginx nginx -s reload'
 ```
+
+Grafana 는 파일로 프로비저닝한 알림 규칙·데이터소스·연락처를 기동할 때만 읽는다. compose 설정이 그대로면
+`up -d` 는 컨테이너를 다시 만들지 않으므로, `restart grafana` 를 빼면 새 알림 규칙이 등록되지 않는다.
+대시보드는 30초마다 다시 읽으므로 재시작 없이 반영된다. 재시작하는 동안 잠깐 알림 평가와 접속이 끊긴다.
 
 Prometheus 설정만 바꿨다면 재기동 없이 반영할 수 있다. SIGHUP 은 플래그와 무관하게 동작하고,
 도커가 시그널을 보내므로 이미지 안에 `kill` 유틸이 있는지도 상관없다.
@@ -143,8 +147,8 @@ docker compose kill -s HUP prometheus
 
 ## 접근 정보
 
-- 대시보드 5종. 이름 앞 번호가 진단 순서다 — 요청이 지나가는 경로(엣지 → 앱 → DB)를 따라가고
-  그 뒤에 인프라·도메인을 둔다: 1 서비스 상태 · 2 앱 성능 · 3 MySQL · 4 서버 자원 · 5 LLM 생성
+- 대시보드 6종. 이름 앞 번호가 진단 순서다 — 요청이 지나가는 경로(엣지 → 앱 → DB)를 따라가고
+  그 뒤에 인프라·도메인을 둔다: 1 서비스 상태 · 2 앱 성능 · 3 MySQL · 4 서버 자원 · 5 LLM 생성 · 6 결제
 - 대시보드: https://monitor.gamss.kr — 계정은 GitHub 시크릿 `GRAFANA_ADMIN_USER`·`GRAFANA_ADMIN_PASSWORD`
   (서버 `.env` 에도 같은 값이 들어 있다)
 - 데이터소스·대시보드·알림은 전부 프로비저닝이라 **UI 에서 고쳐도 재기동 시 덮어써진다.**

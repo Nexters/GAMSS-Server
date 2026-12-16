@@ -13,6 +13,7 @@ import com.nexters.gamss.payment.repository.PaymentRepository
 import com.nexters.gamss.payment.service.AppleNotificationHistoryReconciler
 import com.nexters.gamss.payment.service.AppleNotificationService
 import com.nexters.gamss.payment.service.PaymentAccountService
+import com.nexters.gamss.payment.service.PaymentMetrics
 import com.nexters.gamss.support.FakeAppleNotificationConfig
 import com.nexters.gamss.support.FakeAppleNotificationDecoder
 import com.nexters.gamss.support.FakeAppleNotificationDecoder.Companion.notification
@@ -153,10 +154,13 @@ class AppleNotificationIntegrationTest {
     }
 
     @Test
-    fun `알림 서명은 맞는데 거래 서명을 확인할 수 없으면 503 으로 다시 받고 기록하지 않는다`() {
+    fun `알림 서명은 맞는데 거래 서명을 확인할 수 없으면 503 으로 다시 받고 기록하지 않되 웹훅 실패로 센다`() {
+        val before = webhookErrors()
+
         notify("n-bad-tx", "ONE_TIME_CHARGE", "unknown-transaction-jws").andExpect { status { isServiceUnavailable() } }
 
         assertFalse(recordRepository.isNotificationHandled("n-bad-tx"))
+        assertEquals(before + 1, webhookErrors())
     }
 
     // ---- 지급 ----
@@ -418,6 +422,13 @@ class AppleNotificationIntegrationTest {
     private fun payment() = requireNotNull(paymentOrNull())
 
     private fun rejectedCount(): Double = meterRegistry.counter(AppleNotificationService.REJECTED_METRIC).count()
+
+    private fun webhookErrors(): Double =
+        meterRegistry
+            .get(PaymentMetrics.WEBHOOK_FAILURE_METRIC)
+            .tags("platform", "apple", "reason", "error")
+            .counter()
+            .count()
 
     private companion object {
         const val WEBHOOK = "/api/webhooks/apple"

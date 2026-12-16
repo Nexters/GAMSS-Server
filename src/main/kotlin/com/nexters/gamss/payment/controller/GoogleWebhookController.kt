@@ -1,10 +1,13 @@
 package com.nexters.gamss.payment.controller
 
 import com.nexters.gamss.payment.controller.dto.PubSubPushRequest
+import com.nexters.gamss.payment.domain.PaymentPlatform
 import com.nexters.gamss.payment.google.GooglePushAuthResult
 import com.nexters.gamss.payment.google.GooglePushAuthenticator
 import com.nexters.gamss.payment.service.GoogleNotificationOutcome
 import com.nexters.gamss.payment.service.GoogleNotificationService
+import com.nexters.gamss.payment.service.PaymentMetrics
+import com.nexters.gamss.payment.service.WebhookFailureReason
 import io.swagger.v3.oas.annotations.Hidden
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
@@ -27,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController
 class GoogleWebhookController(
     private val authenticator: GooglePushAuthenticator,
     private val notificationService: GoogleNotificationService,
+    private val metrics: PaymentMetrics,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -45,11 +49,30 @@ class GoogleWebhookController(
         if (messageId.isNullOrBlank()) {
             // 다시 보내도 같은 본문이라 ack 한다.
             log.error("Pub/Sub push 본문에 messageId 가 없습니다.")
+            metrics.recordWebhookFailure(PaymentPlatform.GOOGLE, WebhookFailureReason.INVALID_PAYLOAD)
             return ResponseEntity.noContent().build()
         }
-        return when (notificationService.handle(messageId, body.message.data)) {
-            GoogleNotificationOutcome.ACK -> ResponseEntity.noContent().build()
-            GoogleNotificationOutcome.RETRY -> ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build()
+        val outcome =
+            try {
+                notificationService.handle(messageId, body.message.data)
+            } catch (e: RuntimeException) {
+                metrics.recordWebhookFailure(PaymentPlatform.GOOGLE, WebhookFailureReason.ERROR)
+                throw e
+            }
+        return when (outcome) {
+            GoogleNotificationOutcome.ACK -> {
+                ResponseEntity.noContent().build()
+            }
+
+            GoogleNotificationOutcome.INVALID_PAYLOAD -> {
+                metrics.recordWebhookFailure(PaymentPlatform.GOOGLE, WebhookFailureReason.INVALID_PAYLOAD)
+                ResponseEntity.noContent().build()
+            }
+
+            GoogleNotificationOutcome.RETRY -> {
+                metrics.recordWebhookFailure(PaymentPlatform.GOOGLE, WebhookFailureReason.ERROR)
+                ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build()
+            }
         }
     }
 }

@@ -7,7 +7,7 @@ providers:
     orgId: 1
     type: file
     disableDeletion: false
-    # 폴더 없이 최상단에 둔다. 대시보드가 4개뿐이라 폴더는 클릭만 늘린다.
+    # 폴더 없이 최상단에 둔다. 대시보드가 6개뿐이라 폴더는 클릭만 늘린다.
     folder: ""
     updateIntervalSeconds: 30
     allowUiUpdates: false
