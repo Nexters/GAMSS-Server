@@ -529,7 +529,7 @@
           },
           "annotations": {
             "summary": "{{ $labels.env }} LLM 생성 실패율 {{ humanize $values.B.Value }}%",
-            "description": "재시도까지 소진한 최종 실패가 10분 넘게 20% 를 넘었다. Gemini 장애·프롬프트 변경·토큰 상한을 의심한다. 표본이 10건 미만인 구간은 제외한다 — 새벽에 몇 건 중 몇 건이 실패한 것을 '급증'으로 알리면, 정작 트래픽이 많을 때의 알림까지 함께 무시하게 된다."
+            "description": "재시도까지 소진한 최종 실패가 10분 넘게 20% 를 넘었다. Gemini 장애·프롬프트 변경·토큰 상한을 의심한다. 새벽 응답 채점 배치(QUALITY_JUDGE)는 사용자 요청이 아니라 뺀다. 표본이 10건 미만인 구간은 제외한다 — 새벽에 몇 건 중 몇 건이 실패한 것을 '급증'으로 알리면, 정작 트래픽이 많을 때의 알림까지 함께 무시하게 된다."
           },
           "data": [
             {
@@ -541,7 +541,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "(sum by (env) (rate(gamss_llm_generation_seconds_count{success=\"false\"}[10m])) / clamp_min(sum by (env) (rate(gamss_llm_generation_seconds_count[10m])), 0.0001) * 100) and (sum by (env) (increase(gamss_llm_generation_seconds_count[10m])) >= 10)",
+                "expr": "(sum by (env) (rate(gamss_llm_generation_seconds_count{type!=\"QUALITY_JUDGE\",success=\"false\"}[10m])) / clamp_min(sum by (env) (rate(gamss_llm_generation_seconds_count{type!=\"QUALITY_JUDGE\"}[10m])), 0.0001) * 100) and (sum by (env) (increase(gamss_llm_generation_seconds_count{type!=\"QUALITY_JUDGE\"}[10m])) >= 10)",
                 "instant": false,
                 "range": true,
                 "editorMode": "code",
