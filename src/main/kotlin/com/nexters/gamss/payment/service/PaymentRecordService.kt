@@ -37,6 +37,7 @@ class PaymentRecordService(
     private val accountService: PaymentAccountService,
     private val walletService: TokenWalletService,
     private val walletReader: TokenWalletReader,
+    private val metrics: PaymentMetrics,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -142,6 +143,10 @@ class PaymentRecordService(
                     purchase.environment,
                 )
             } else {
+                // 앱 요청이면 요청한 회원이 있어 검증 실패(account_mismatch)로 센다. 여기서는 스토어 알림·대사만 센다.
+                if (requesterMemberId == null) {
+                    metrics.recordUnmatched(purchase.platform)
+                }
                 log.error(
                     "계정 토큰으로 주인을 찾지 못해 지급하지 않았습니다. 수동 처리가 필요합니다: " +
                         "platform={}, key={}, storeOrderId={}, productId={}, quantity={}, environment={}, accountTokenPresent={}, " +

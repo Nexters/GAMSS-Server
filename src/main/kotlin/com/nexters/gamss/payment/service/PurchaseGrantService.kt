@@ -33,6 +33,7 @@ class PurchaseGrantService(
     private val recordService: PaymentRecordService,
     private val conflictRetry: ConflictRetry,
     private val entityManagerFactory: EntityManagerFactory,
+    private val metrics: PaymentMetrics,
 ) {
     /** 앱이 보낸 구매. 구매에 실린 계정 토큰이 [memberId] 의 것이 아니면 지급하지 않는다. */
     fun grant(
@@ -40,13 +41,13 @@ class PurchaseGrantService(
         purchase: VerifiedPurchase,
     ): GrantResult {
         ensureOutsideTransaction()
-        return conflictRetry.execute { recordService.grant(purchase, memberId) }
+        return conflictRetry.execute { recordService.grant(purchase, memberId) }.also { record(purchase, it) }
     }
 
     /** 스토어 알림으로만 들어온 구매(#245, #246). 비교할 회원이 없으므로 계정 토큰으로 주인을 정한다. */
     fun grantFromStoreNotification(purchase: VerifiedPurchase): GrantResult {
         ensureOutsideTransaction()
-        return conflictRetry.execute { recordService.grant(purchase, null) }
+        return conflictRetry.execute { recordService.grant(purchase, null) }.also { record(purchase, it) }
     }
 
     /**
@@ -83,9 +84,9 @@ class PurchaseGrantService(
         allowReversal: Boolean,
     ): RefundResult {
         ensureOutsideTransaction()
-        return conflictRetry.execute {
-            recordService.applyRefund(platform, storeTransactionKey, targetRefundedTokens, sourceId, allowReversal)
-        }
+        return conflictRetry
+            .execute { recordService.applyRefund(platform, storeTransactionKey, targetRefundedTokens, sourceId, allowReversal) }
+            .also { record(platform, it) }
     }
 
     /** 목표와 출처를 결제 행을 잠근 뒤 정한다([PaymentRecordService.applyRefund]). 나머지 계약은 위와 같다. */
@@ -96,7 +97,29 @@ class PurchaseGrantService(
         goalOf: (Payment) -> RefundGoal?,
     ): RefundResult? {
         ensureOutsideTransaction()
-        return conflictRetry.execute { recordService.applyRefund(platform, storeTransactionKey, allowReversal, goalOf) }
+        return conflictRetry
+            .execute { recordService.applyRefund(platform, storeTransactionKey, allowReversal, goalOf) }
+            ?.also { record(platform, it) }
+    }
+
+    /** 커밋된 뒤에만 센다. 경합으로 다시 실행된 시도는 재요청으로 끝나므로 한 건으로 남는다. */
+    private fun record(
+        purchase: VerifiedPurchase,
+        result: GrantResult,
+    ) {
+        if (!result.replayed) {
+            metrics.recordGrant(purchase.platform, purchase.environment)
+        }
+    }
+
+    /** 더 회수한 경우만 센다. 환불 취소(음수)와 이미 맞춰진 회수(0)는 회수 건이 아니다. */
+    private fun record(
+        platform: PaymentPlatform,
+        result: RefundResult,
+    ) {
+        if (result.changedTokens > 0) {
+            metrics.recordRefund(platform)
+        }
     }
 
     private fun ensureOutsideTransaction() {

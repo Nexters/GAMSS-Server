@@ -1,5 +1,7 @@
 package com.nexters.gamss.payment.service
 
+import com.nexters.gamss.global.exception.BusinessException
+import com.nexters.gamss.payment.domain.PaymentPlatform
 import com.nexters.gamss.wallet.service.TokenWalletReader
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -18,6 +20,7 @@ class ApplePurchaseService(
     private val grantService: PurchaseGrantService,
     private val refundSynchronizer: AppleRefundSynchronizer,
     private val walletReader: TokenWalletReader,
+    private val metrics: PaymentMetrics,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -25,8 +28,8 @@ class ApplePurchaseService(
         memberId: Long,
         signedTransaction: String,
     ): ApplePurchaseResult {
-        val purchase = verifier.verify(signedTransaction)
-        val grant = grantService.grant(memberId, purchase)
+        val purchase = countingFailure { verifier.verify(signedTransaction) }
+        val grant = countingFailure { grantService.grant(memberId, purchase) }
         val refund = refundSynchronizer.applyRecorded(purchase.storeTransactionKey)
         val changed = refund?.changedTokens ?: 0
         if (changed != 0L) {
@@ -44,4 +47,13 @@ class ApplePurchaseService(
             paidBalance = walletReader.balanceOf(memberId),
         )
     }
+
+    /** 검증과 지급의 실패만 센다. 지급 뒤 환불 동기화가 실패한 것은 구매 검증 실패가 아니다. */
+    private inline fun <T> countingFailure(block: () -> T): T =
+        try {
+            block()
+        } catch (e: BusinessException) {
+            metrics.recordVerifyFailure(PaymentPlatform.APPLE, e)
+            throw e
+        }
 }

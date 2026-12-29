@@ -1,5 +1,7 @@
 package com.nexters.gamss.payment.service
 
+import com.nexters.gamss.global.exception.BusinessException
+import com.nexters.gamss.payment.domain.PaymentPlatform
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
@@ -17,6 +19,7 @@ class GooglePurchaseService(
     private val verifier: GooglePurchaseVerifier,
     private val grantService: PurchaseGrantService,
     private val consumer: GooglePurchaseConsumer,
+    private val metrics: PaymentMetrics,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -24,18 +27,20 @@ class GooglePurchaseService(
         memberId: Long,
         productId: String,
         purchaseToken: String,
-    ): GooglePurchaseResult =
-        when (val verification = verifier.verify(purchaseToken, productId)) {
+    ): GooglePurchaseResult {
+        val verification = countingFailure { verifier.verify(purchaseToken, productId) }
+        return when (verification) {
             is GooglePurchaseVerification.Pending -> GooglePurchaseResult.Pending(verification.productId)
             is GooglePurchaseVerification.Verified -> grantAndConsume(memberId, verification)
         }
+    }
 
     private fun grantAndConsume(
         memberId: Long,
         verification: GooglePurchaseVerification.Verified,
     ): GooglePurchaseResult.Granted {
         val purchase = verification.purchase
-        val grant = grantService.grant(memberId, purchase)
+        val grant = countingFailure { grantService.grant(memberId, purchase) }
         consumeQuietly(grant.paymentId, purchase.productId, requireNotNull(purchase.storePurchaseToken), verification.consumed)
         return GooglePurchaseResult.Granted(
             productId = purchase.productId,
@@ -43,6 +48,15 @@ class GooglePurchaseService(
             paidBalance = grant.balance,
         )
     }
+
+    /** 검증과 지급의 실패만 센다. consume 실패는 [GooglePurchaseConsumer.FAILURE_METRIC] 이 따로 센다. */
+    private inline fun <T> countingFailure(block: () -> T): T =
+        try {
+            block()
+        } catch (e: BusinessException) {
+            metrics.recordVerifyFailure(PaymentPlatform.GOOGLE, e)
+            throw e
+        }
 
     /**
      * 토큰은 이미 지급됐으므로 consume 이 어떻게 끝나든 사용자에게는 성공으로 응답한다. 실패한 consume 은

@@ -53,7 +53,7 @@ class GoogleNotificationService(
         if (recordRepository.isNotificationHandled(messageId)) {
             return GoogleNotificationOutcome.ACK
         }
-        val notification = decode(messageId, data) ?: return GoogleNotificationOutcome.ACK
+        val notification = decode(messageId, data) ?: return GoogleNotificationOutcome.INVALID_PAYLOAD
         if (notification.packageName != properties.packageName) {
             log.warn("다른 앱의 RTDN 이라 무시합니다: messageId={}, packageName={}", messageId, notification.packageName)
             return GoogleNotificationOutcome.ACK
@@ -96,11 +96,7 @@ class GoogleNotificationService(
         messageId: String,
         notification: OneTimeProductNotification,
     ) {
-        val token = notification.purchaseToken
-        if (token.isNullOrBlank()) {
-            log.error("일회성 상품 RTDN 에 purchaseToken 이 없습니다: messageId={}", messageId)
-            return
-        }
+        val token = checkNotNull(notification.purchaseToken) { "decode 가 purchaseToken 없는 구매 알림을 걸렀어야 합니다" }
         when (notification.notificationType) {
             ONE_TIME_PRODUCT_PURCHASED -> grantFromNotification(messageId, token)
 
@@ -217,15 +213,22 @@ class GoogleNotificationService(
             log.error("RTDN 메시지에 data 가 없습니다: messageId={}", messageId)
             return null
         }
-        return try {
-            objectMapper.readValue(Base64.getDecoder().decode(data), GoogleDeveloperNotification::class.java)
-        } catch (e: IllegalArgumentException) {
-            log.error("RTDN data 를 base64 로 풀지 못했습니다: messageId={}", messageId)
-            null
-        } catch (e: JacksonException) {
-            log.error("RTDN data 를 읽지 못했습니다: messageId={}, error={}", messageId, e.originalMessage)
-            null
+        val notification =
+            try {
+                objectMapper.readValue(Base64.getDecoder().decode(data), GoogleDeveloperNotification::class.java)
+            } catch (e: IllegalArgumentException) {
+                log.error("RTDN data 를 base64 로 풀지 못했습니다: messageId={}", messageId)
+                return null
+            } catch (e: JacksonException) {
+                log.error("RTDN data 를 읽지 못했습니다: messageId={}, error={}", messageId, e.originalMessage)
+                return null
+            }
+        // 구매 알림은 purchaseToken 으로 Google 을 다시 조회한다. 없으면 처리할 수 없으므로 형식이 틀린 메시지와 같이 다룬다.
+        if (notification.oneTimeProductNotification?.let { it.purchaseToken.isNullOrBlank() } == true) {
+            log.error("일회성 상품 RTDN 에 purchaseToken 이 없습니다: messageId={}", messageId)
+            return null
         }
+        return notification
     }
 
     private fun kindOf(notification: GoogleDeveloperNotification): GoogleNotificationKind =
@@ -255,4 +258,7 @@ enum class GoogleNotificationOutcome {
 
     /** 일시적인 실패라 다시 받아야 한다. 5xx 로 응답한다. */
     RETRY,
+
+    /** 본문을 읽을 수 없다. 다시 받아도 같아 [ACK] 처럼 응답하되, 처리 기록을 남기지 않고 실패로 센다. */
+    INVALID_PAYLOAD,
 }

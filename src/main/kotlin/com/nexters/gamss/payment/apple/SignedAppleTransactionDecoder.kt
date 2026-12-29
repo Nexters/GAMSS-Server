@@ -57,10 +57,10 @@ class SignedAppleTransactionDecoder(
     private fun translate(e: VerificationException): BusinessException {
         if (e.status == VerificationStatus.INVALID_APP_IDENTIFIER) {
             log.error("App Store 거래의 bundleId 가 설정과 달라 거부했습니다. apple.iap.bundle-id 를 확인하세요.")
-            return BusinessException(ErrorCode.PAYMENT_STORE_UNAVAILABLE)
+            return AppleTransactionSignatureException()
         }
         log.warn("App Store 거래 서명을 확인할 수 없어 거부했습니다: status={}", e.status, e)
-        return BusinessException(ErrorCode.PAYMENT_STORE_UNAVAILABLE)
+        return AppleTransactionSignatureException()
     }
 
     private fun toTransaction(payload: JWSTransactionDecodedPayload): AppleTransaction =
